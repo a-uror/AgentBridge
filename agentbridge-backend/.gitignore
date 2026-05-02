@@ -1,0 +1,30 @@
+# Maven build output
+target/
+*.class
+
+# IDE files
+.idea/
+*.iml
+.eclipse/
+.settings/
+.classpath
+.project
+*.launch
+
+# Quarkus dev mode generated files
+.quarkus/
+quarkus-app/
+
+# Liberty server runtime (downloaded by liberty-maven-plugin on first build)
+mcp-server/target/liberty/
+
+# Environment secrets – NEVER commit these
+.env
+*.env.local
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Test coverage
+jacoco.exec

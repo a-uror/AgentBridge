@@ -1,0 +1,48 @@
+# ── Secrets — NEVER commit ───────────────────────────────────────────────────
+.env
+.env.local
+.env.*.local
+*.env.local
+agentbridge-backend/agent-service/.env
+
+# ── Java / Maven build output ─────────────────────────────────────────────────
+target/
+*.class
+*.jar
+!*-sources.jar
+
+# ── Quarkus dev mode ──────────────────────────────────────────────────────────
+.quarkus/
+quarkus-app/
+
+# ── Node / Frontend dependencies ──────────────────────────────────────────────
+node_modules/
+agentbridge-frontend/dashboard/node_modules/
+
+# ── Frontend build output ─────────────────────────────────────────────────────
+dist/
+build/
+*.local
+
+# ── IDE files ─────────────────────────────────────────────────────────────────
+.idea/
+*.iml
+.eclipse/
+.settings/
+.classpath
+.project
+*.launch
+.vscode/
+
+# ── OS ────────────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── Test coverage ─────────────────────────────────────────────────────────────
+jacoco.exec
+*.exec
+
+# ── Logs ─────────────────────────────────────────────────────────────────────
+*.log
+logs/

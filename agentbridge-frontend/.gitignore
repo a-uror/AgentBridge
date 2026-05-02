@@ -1,0 +1,19 @@
+# Build output
+dist/
+*.local
+
+# Node modules
+node_modules/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Environment secrets
+.env
+.env.local
+.env.*.local

@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!--
+        agent-service
+        Quarkus 3.x service that acts as the natural-language front-door for AgentBridge.
+        Users send plain English messages; LangChain4j selects the appropriate @Tool method
+        which calls the MCP server to execute against enterprise-service.
+
+        Port:  8080
+        LLM:   IBM watsonx Granite 3 8B Instruct (via quarkus-langchain4j-watsonx)
+
+        REST Endpoints:
+          POST /api/chat   – { "message": "List my orders" } -> { "reply": "..." }
+          GET  /api/health – simple readiness check
+
+        Key classes:
+          AgentBridgeAssistant  – @RegisterAiService interface (LangChain4j orchestrator)
+          McpToolService        – @Tool methods that call mcp-server /mcp/tools/call
+          ChatResource          – JAX-RS endpoint that exposes the chat API to the frontend
+
+        Run in dev mode:  mvn quarkus:dev -pl agent-service
+        Requires:  WATSONX_API_KEY and WATSONX_PROJECT_ID env vars (see .env.example)
+    -->
+
+    <parent>
+        <groupId>com.agentbridge</groupId>
+        <artifactId>agentbridge-parent</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>agent-service</artifactId>
+    <name>AgentBridge :: Agent Service</name>
+
+    <dependencies>
+        <!-- Quarkus REST (RESTEasy Reactive, renamed in 3.9+) + Jackson for /api/chat -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-rest-jackson</artifactId>
+        </dependency>
+
+        <!-- Quarkus REST Client + Jackson to call mcp-server /mcp/tools/call -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-rest-client-jackson</artifactId>
+        </dependency>
+
+        <!-- LangChain4j core – AiServices, @Tool, chat memory, orchestration -->
+        <dependency>
+            <groupId>io.quarkiverse.langchain4j</groupId>
+            <artifactId>quarkus-langchain4j-core</artifactId>
+        </dependency>
+
+        <!--
+            IBM watsonx integration for LangChain4j.
+            Connects to Granite 3 8B Instruct via watsonx.ai API.
+            Requires WATSONX_API_KEY + WATSONX_PROJECT_ID environment variables.
+        -->
+        <dependency>
+            <groupId>io.quarkiverse.langchain4j</groupId>
+            <artifactId>quarkus-langchain4j-watsonx</artifactId>
+        </dependency>
+
+        <!-- In-memory chat history (window memory, last 10 exchanges) -->
+        <!-- Removed quarkus-langchain4j-easy-rag to avoid RESTEasy Classic conflict -->
+
+        <!-- Health checks -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-smallrye-health</artifactId>
+        </dependency>
+
+        <!-- Configuration validation -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-hibernate-validator</artifactId>
+        </dependency>
+
+        <!-- OpenAPI annotations for REST endpoint documentation -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-smallrye-openapi</artifactId>
+        </dependency>
+
+        <!-- MCP Server model classes now duplicated locally in agent.model package -->
+
+        <!-- Unit testing -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-junit5</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.rest-assured</groupId>
+            <artifactId>rest-assured</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-core</artifactId>
+            <version>5.11.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-junit-jupiter</artifactId>
+            <version>5.11.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <version>3.25.3</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>${quarkus.platform.group-id}</groupId>
+                <artifactId>quarkus-maven-plugin</artifactId>
+                <version>${quarkus.platform.version}</version>
+                <extensions>true</extensions>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>build</goal>
+                            <goal>generate-code</goal>
+                            <goal>generate-code-tests</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>
