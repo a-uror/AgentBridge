@@ -1,18 +1,8 @@
 # AgentBridge
 
-> **IBM Dev Day: Bob Edition — AI Agents Track**
->
-> _"AgentBridge makes any Java microservice AI-agent-ready in minutes — zero manual wiring, full audit trail, IBM Bob on demand."_
+AgentBridge is a full-stack middleware platform that bridges Java REST microservices with AI agents. It automatically scans an OpenAPI specification, registers every endpoint as a typed, secured MCP (Model Context Protocol) tool, and exposes those tools to an IBM watsonx-powered natural-language agent — without any manual wiring.
 
----
-
-## What is AgentBridge?
-
-AgentBridge is a full-stack middleware platform that closes the gap between a REST API and an AI agent. It automatically scans a Java service's OpenAPI spec, registers every endpoint as a typed, secured MCP (Model Context Protocol) tool, and exposes those tools to an IBM watsonx-powered natural-language agent.
-
-Users interact through a three-panel React dashboard — chat in plain English, manage tools visually, watch every backend call stream through a real-time PII-redacted audit log. Structured forms let operators invoke tools directly without chat.
-
-**IBM Bob generates new Java features on demand.** Describe what you want, Bob writes the code, and the new capability is automatically picked up by the scanner, registered in the tool registry, and usable by the agent — all without redeployment.
+Users interact through a three-panel React dashboard: chat in plain English, manage tools visually, and watch every backend call stream through a real-time PII-redacted audit log.
 
 ---
 
@@ -23,7 +13,7 @@ Users interact through a three-panel React dashboard — chat in plain English, 
 │           Dashboard UI  (React 18 + Vite + TypeScript)  :5173   │
 │    ┌──────────────┐  ┌─────────────────┐  ┌──────────────────┐  │
 │    │  Tools Panel │  │   Chat Panel    │  │  Audit Log Panel │  │
-│    │  ⊞ Form btns │  │  watsonx agent  │  │  SSE live stream │  │
+│    │  Form modals │  │  watsonx agent  │  │  SSE live stream │  │
 │    └──────────────┘  └────────┬────────┘  └────────┬─────────┘  │
 └───────────────────────────────┼─────────────────────┼───────────┘
                                 │ POST /api/chat       │ SSE
@@ -55,8 +45,8 @@ Users interact through a three-panel React dashboard — chat in plain English, 
 | `enterprise-service` | 8090 | Quarkus 3.9 · Panache · H2 | Orders & Customers CRUD REST API |
 | `scanner` | — | Java library | Parses OpenAPI specs → `ToolDefinition` objects |
 | `mcp-server` | 9080 | IBM Liberty · MicroProfile 6.1 | MCP protocol: JWT auth, rate-limiting, idempotency, PII-redacted audit SSE |
-| `agent-service` | 8081 | Quarkus 3 · LangChain4j 0.26 · watsonx | Natural-language AI agent, IBM Bob bridge |
-| `dashboard-ui` | 5173 | React 18 · Vite 5 · TypeScript 5 | 3-column dashboard: Tools / Chat / Audit |
+| `agent-service` | 8081 | Quarkus 3 · LangChain4j 0.26 · watsonx | Natural-language AI agent |
+| `dashboard` | 5173 | React 18 · Vite 5 · TypeScript 5 | 3-column dashboard: Tools / Chat / Audit |
 
 ---
 
@@ -71,22 +61,21 @@ Users interact through a three-panel React dashboard — chat in plain English, 
 
 ## Getting Started
 
-### 1. Clone and configure secrets
+### 1. Clone and configure environment variables
 
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/a-uror/AgentBridge.git
 cd AgentBridge
 ```
 
-Create the env files (one per service, same values are fine for local dev):
+Each service reads its configuration from a `.env` file. Copy the examples and fill in your credentials:
 
 ```bash
-# Copy examples
 cp agentbridge-backend/agent-service/.env.example       agentbridge-backend/agent-service/.env
 cp agentbridge-backend/enterprise-service/.env.example  agentbridge-backend/enterprise-service/.env
 ```
 
-Required variables in each `.env`:
+Required variables:
 
 ```env
 WATSONX_API_KEY=<your-ibm-watsonx-api-key>
@@ -104,7 +93,7 @@ cd agentbridge-backend/enterprise-service
 mvn quarkus:dev
 ```
 
-Starts on **http://localhost:8090**. On first start it seeds **20 Kenyan demo customers** (IDs 1–20) and **20 orders** (IDs 1001–1020).
+Runs on **http://localhost:8090**. Seeds 20 demo customers and 20 orders on first start.
 
 ### 3. Start the MCP server
 
@@ -113,7 +102,7 @@ cd agentbridge-backend/mcp-server
 mvn liberty:run
 ```
 
-Starts on **http://localhost:9080**. On startup it calls `GET /q/openapi` on the enterprise service and registers all endpoints as MCP tools.
+Runs on **http://localhost:9080**. On startup it calls `GET /q/openapi` on the enterprise service and registers all endpoints as MCP tools.
 
 ### 4. Start the agent service
 
@@ -122,7 +111,7 @@ cd agentbridge-backend/agent-service
 mvn quarkus:dev
 ```
 
-Starts on **http://localhost:8081**.
+Runs on **http://localhost:8081**.
 
 ### 5. Start the dashboard
 
@@ -134,34 +123,40 @@ npm run dev
 
 Opens at **http://localhost:5173**.
 
+> **Windows convenience:** Use `scripts/start-all.ps1` to launch all four services in separate terminals.
+
 ---
 
 ## Using the Dashboard
 
-### Chat Panel — natural language
+### Chat Panel
 
-| What you type | What happens |
-|---------------|-------------|
-| `List all customers` | Calls `listCustomers`, returns all 20 in plain English |
-| `Show me all new orders` | Calls `listOrdersByStatus("NEW")` |
-| `Create an order for 5 laptops at $999 for Wanjiku` | Calls `createOrder` with extracted parameters |
-| `Cancel order 1001` | Calls `cancelOrder(1001)`, shows updated status |
-| `Get customer 3` | Calls `getCustomer(3)`, shows full details |
-| `Update customer 5 name to Jane Otieno email jane@co.ke` | Calls `updateCustomer(5, ...)` |
-| `Delete customer 7` | Calls `deleteCustomer(7)`, reports how many orders were removed |
-| `Refresh the tools` | Calls `refreshToolRegistry`, re-scans OpenAPI |
+Send natural-language instructions to the watsonx agent. The agent resolves the intent, selects the appropriate MCP tool, calls the enterprise service, and returns the result in plain English.
 
-### Tools Panel — structured forms
+Example inputs:
 
-Every tool card shows a **⊞ Form** button. Click it to open a modal with labelled text inputs — no chat needed. Form submissions appear in the Audit Log with a yellow **form** badge.
+| Message | Tool invoked |
+|---------|-------------|
+| `List all customers` | `listCustomers` |
+| `Show me all new orders` | `listOrdersByStatus("NEW")` |
+| `Create an order for 5 laptops at $999 for Wanjiku` | `createOrder` |
+| `Cancel order 1001` | `cancelOrder(1001)` |
+| `Get customer 3` | `getCustomer(3)` |
+| `Update customer 5 name to Jane Otieno email jane@co.ke` | `updateCustomer(5, ...)` |
+| `Delete customer 7` | `deleteCustomer(7)` |
+| `Refresh the tools` | `refreshToolRegistry` |
+
+### Tools Panel
+
+Displays all registered MCP tools. Each card has a **Form** button that opens a structured input modal — allowing direct tool invocation without chat. Form submissions appear in the Audit Log with a distinct badge.
 
 ### Audit Log Panel
 
 - Live SSE stream — entries arrive within milliseconds of each tool call
-- **Green** card = success &nbsp;|&nbsp; **Red** card = error
-- **Blue `agent`** badge = called via chat &nbsp;|&nbsp; **Yellow `form`** badge = called via form
+- **Green** = success &nbsp;|&nbsp; **Red** = error
+- **`agent`** badge = invoked via chat &nbsp;|&nbsp; **`form`** badge = invoked via form modal
 - Emails and phone numbers are automatically masked (PII redaction)
-- Click **Errors** to filter to failed calls only
+- Filter to failed calls only using the **Errors** toggle
 
 ---
 
@@ -169,29 +164,25 @@ Every tool card shows a **⊞ Form** button. Click it to open a modal with label
 
 | Variable | Required | Default | Description |
 |----------|----------|---------|-------------|
-| `WATSONX_API_KEY` | ✅ | — | IBM watsonx.ai API key |
-| `WATSONX_PROJECT_ID` | ✅ | — | watsonx project ID |
-| `WATSONX_BASE_URL` | No | `https://us-south.ml.cloud.ibm.com` | watsonx endpoint |
+| `WATSONX_API_KEY` | Yes | — | IBM watsonx.ai API key |
+| `WATSONX_PROJECT_ID` | Yes | — | watsonx project ID |
+| `WATSONX_BASE_URL` | No | `https://us-south.ml.cloud.ibm.com` | watsonx regional endpoint |
 | `MCP_SERVICE_TOKEN` | No | `dev-service-token` | Shared secret for service-to-service auth |
-| `MCP_SERVER_URL` | No | `http://localhost:9080` | MCP server base URL (agent-service) |
-| `BOB_API_URL` | No | `http://localhost:3001` | IBM Bob API endpoint |
-| `BOB_DEMO_MODE` | No | `false` | Set `true` to run Bob in simulation mode |
-| `PROJECT_ROOT` | No | `.` | Path to `agentbridge-backend/` (Bob sandbox root) |
+| `MCP_SERVER_URL` | No | `http://localhost:9080` | MCP server base URL (read by agent-service) |
 
 ---
 
-## Security Model
+## Security
 
 | Layer | Mechanism |
 |-------|-----------|
 | Dashboard → MCP | `Authorization: Bearer <token>` |
 | Agent → MCP | `Authorization: Bearer <MCP_SERVICE_TOKEN>` |
 | MCP → Enterprise | `X-Service-Token: <MCP_SERVICE_TOKEN>` |
-| URL allowlisting | `BackendGuard` rejects any URL not in the configured allowlist |
-| SSRF protection | `SsrfGuard` blocks private/loopback IPs in all outbound calls |
-| Rate limiting | 100 requests/minute per caller — returns HTTP 429 when exceeded |
+| URL allowlisting | `BackendGuard` rejects any URL outside the configured allowlist |
+| SSRF protection | `SsrfGuard` blocks private/loopback IPs on all outbound calls |
+| Rate limiting | 100 requests/minute per caller — HTTP 429 when exceeded |
 | PII redaction | Emails and phone numbers masked in all audit log entries |
-| Bob sandbox | Writes restricted to `enterprise-service/src/`; only `.java`, `.properties`, `.sql` |
 
 ---
 
@@ -202,19 +193,20 @@ Every tool card shows a **⊞ Form** button. Click it to open a modal with label
 cd agentbridge-backend
 mvn clean test
 
-# Single module
+# Individual modules
 mvn test -pl enterprise-service
 mvn test -pl agent-service
+mvn test -pl scanner
 ```
 
 ---
 
 ## API Reference
 
-### Enterprise Service `:8090`
+### Enterprise Service — `:8090`
 
-| Method | Path | Operation |
-|--------|------|-----------|
+| Method | Path | Description |
+|--------|------|-------------|
 | GET | `/orders` | List all orders |
 | GET | `/orders/{id}` | Get order by ID |
 | POST | `/orders` | Create order |
@@ -223,25 +215,25 @@ mvn test -pl agent-service
 | GET | `/customers/{id}` | Get customer by ID |
 | POST | `/customers` | Create customer |
 | PUT | `/customers/{id}` | Update customer |
-| DELETE | `/customers/{id}` | Delete customer + cascade orders |
-| GET | `/q/openapi` | OpenAPI spec (read by scanner) |
+| DELETE | `/customers/{id}` | Delete customer (cascades orders) |
+| GET | `/q/openapi` | OpenAPI spec |
 | GET | `/q/swagger-ui` | Swagger UI |
 
-### MCP Server `:9080`
+### MCP Server — `:9080`
 
-| Method | Path | Operation |
-|--------|------|-----------|
+| Method | Path | Description |
+|--------|------|-------------|
 | POST | `/mcp/tools/list` | List registered tools |
 | POST | `/mcp/tools/call` | Execute a tool |
-| POST | `/mcp/refresh` | Re-scan OpenAPI, update registry |
-| GET | `/mcp/audit` | Audit snapshot |
+| POST | `/mcp/refresh` | Re-scan OpenAPI and update registry |
+| GET | `/mcp/audit` | Audit log snapshot |
 | GET | `/mcp/audit/stream` | Live SSE audit stream |
 
-### Agent Service `:8081`
+### Agent Service — `:8081`
 
-| Method | Path | Operation |
-|--------|------|-----------|
-| POST | `/api/chat` | Send natural-language message |
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | `/api/chat` | Send a natural-language message |
 | GET | `/api/health` | Health check |
 
 ---
@@ -251,45 +243,40 @@ mvn test -pl agent-service
 ```
 AgentBridge/
 ├── agentbridge-backend/
-│   ├── enterprise-service/          Orders & Customers API (Quarkus + H2)
-│   ├── mcp-server/                  MCP protocol server (IBM Liberty)
-│   ├── agent-service/               AI agent + IBM Bob bridge (Quarkus + LangChain4j)
-│   └── scanner/                     OpenAPI → ToolDefinition parser (Java library)
+│   ├── pom.xml                          Parent POM (multi-module)
+│   ├── enterprise-service/              Orders & Customers REST API (Quarkus + H2)
+│   ├── mcp-server/                      MCP protocol server (IBM Liberty + MicroProfile)
+│   ├── agent-service/                   AI agent (Quarkus + LangChain4j + watsonx)
+│   └── scanner/                         OpenAPI → ToolDefinition parser (Java library)
 ├── agentbridge-frontend/
-│   └── dashboard/                   React 18 + Vite dashboard
+│   └── dashboard/                       React 18 + Vite dashboard
 │       └── src/
-│           ├── components/          ChatPanel, ToolsPanel, AuditPanel, FormModal
-│           ├── hooks/               useChat, useTools, useAuditStream, useSessionId
-│           ├── api/                 HTTP + SSE client layer
-│           └── types/               TypeScript interfaces
-├── Agents_service_tests/            Bob session logs, test scripts, prompt history
-├── DEMO_SCRIPT.md                   Live demo guide (3-minute pitch)
-├── ACCEPTANCE_CRITERIA.md           AC-1 to AC-9 checklist
-├── .gitignore
+│           ├── components/              ChatPanel, ToolsPanel, AuditPanel, FormModal
+│           ├── hooks/                   useChat, useTools, useAuditStream, useSessionId
+│           ├── api/                     HTTP + SSE client layer
+│           └── types/                   TypeScript interfaces
+├── Agents_service_tests/                Test scripts and prompt history
+│   ├── prompts/                         Numbered prompt files (01–10)
+│   └── test-chat-audit.ps1              Chat + audit integration test
+├── scripts/                             Utility and startup scripts
+│   ├── start-all.ps1                    Start all services (Windows)
+│   ├── start-all.sh                     Start all services (Unix)
+│   ├── reset-database.ps1               Reset H2 database to seed state
+│   ├── smoke-test.sh                    Basic connectivity smoke test
+│   └── test-agent-backend-integration.ps1  End-to-end integration test
+├── bob_sessions/                        IBM Bob session logs and screenshots
+├── logs/                                Runtime service logs
+├── prompts/                             Claude Code build prompts (001–005)
+├── .env.example                         Root environment variable template
 └── README.md
 ```
-
----
-
-## Demo Script (3 minutes)
-
-See [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md) for the full guide including fallback plans.
-
-**Quick summary:**
-1. Open dashboard — 9 tools registered, green Live dot
-2. Chat: `"List all customers"` → 20 Kenyan customers from live H2 database
-3. Chat: `"Create an order for 3 laptops at $999 for Wanjiku"` → order created, ID shown
-4. Chat: `"Cancel order 1001"` → status updated, audit log shows green ✓
-5. Use **⊞ Form** on createCustomer → fill name + email → submit → yellow form badge in audit
-6. IBM Bob demo → new endpoint generated → **↻ Refresh** → NEW badge appears → agent uses new tool
 
 ---
 
 ## Built With
 
 - [IBM watsonx.ai](https://www.ibm.com/watsonx) — `meta-llama/llama-3-3-70b-instruct` via managed inference
-- [IBM Bob](https://www.ibm.com/bob) — AI-powered Java code generation
-- [Quarkus](https://quarkus.io) — Supersonic Subatomic Java
+- [Quarkus](https://quarkus.io) — Java microservice runtime
 - [LangChain4j](https://github.com/langchain4j/langchain4j) — Java LLM orchestration
 - [IBM OpenLiberty](https://openliberty.io) — MCP server runtime
 - [React](https://react.dev) + [Vite](https://vitejs.dev) — Frontend dashboard
