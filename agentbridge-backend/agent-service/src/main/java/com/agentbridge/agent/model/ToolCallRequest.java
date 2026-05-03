@@ -1,7 +1,5 @@
 package com.agentbridge.agent.model;
 
-import jakarta.validation.constraints.NotBlank;
-
 import java.util.HashMap;
 import java.util.Map;
 
@@ -11,23 +9,24 @@ import java.util.Map;
  */
 public class ToolCallRequest {
 
-    @NotBlank(message = "toolName must not be blank")
     private String toolName;
 
-    private Map<String, Object> parameters = new HashMap<>();
+    // Field is named "arguments" to match McpToolCallRequest on the mcp-server side.
+    // Using "parameters" previously caused silent null-deserialization → path params lost.
+    private Map<String, Object> arguments = new HashMap<>();
 
     public ToolCallRequest() {}
 
-    public ToolCallRequest(String toolName, Map<String, Object> parameters) {
+    public ToolCallRequest(String toolName, Map<String, Object> arguments) {
         this.toolName = toolName;
-        this.parameters = parameters != null ? parameters : new HashMap<>();
+        this.arguments = arguments != null ? arguments : new HashMap<>();
     }
 
     public String getToolName() { return toolName; }
     public void setToolName(String toolName) { this.toolName = toolName; }
 
-    public Map<String, Object> getParameters() { return parameters; }
-    public void setParameters(Map<String, Object> parameters) { this.parameters = parameters; }
+    public Map<String, Object> getArguments() { return arguments; }
+    public void setArguments(Map<String, Object> arguments) { this.arguments = arguments; }
 }
 
 // Made with Bob

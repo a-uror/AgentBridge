@@ -17,13 +17,21 @@ const STORAGE_KEY = 'agentbridge-chat-history'
 const WELCOME_MESSAGE: ChatMessage = {
   role: 'assistant',
   content:
-    'Welcome to AgentBridge — a natural-language interface for your enterprise microservices.\n\n' +
-    'I can help you:\n' +
-    '• Query and manage orders (list, create, update, cancel)\n' +
-    '• Look up customer records\n' +
-    '• Refresh the tool registry when new API endpoints are deployed\n' +
-    '• Explain what each MCP tool does and when it was last called\n\n' +
-    'Type a request in plain English, or use the quick prompts below to get started.',
+    'Welcome to AgentBridge.\n\n' +
+    'Just talk naturally — I understand synonyms and context.\n\n' +
+    '  Orders\n' +
+    '  • "Show me all orders" / "List orders" / "What orders do we have?"\n' +
+    '  • "Show pending ones" / "Any shipped orders?"\n' +
+    '  • "Get order 1001" / "Look up Wanjiku\'s order"\n' +
+    '  • "Buy 3 laptops at $999 for Alice" / "Order some widgets"\n' +
+    '    (I\'ll ask for anything I can\'t figure out)\n' +
+    '  • "Cancel order 1001" / "Remove it" / "Drop Wanjiku\'s order"\n\n' +
+    '  Customers\n' +
+    '  • "Show all customers" / "List clients"\n' +
+    '  • "Get customer 1"\n\n' +
+    '  System\n' +
+    '  • "Refresh the tools"\n\n' +
+    'I\'ll resolve names, IDs and context automatically.',
   timestamp: new Date().toISOString(),
 }
 

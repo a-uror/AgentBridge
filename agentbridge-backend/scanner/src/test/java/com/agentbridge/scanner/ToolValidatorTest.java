@@ -16,7 +16,7 @@ public class ToolValidatorTest {
     @Test
     public void validTool_passes() {
         ToolValidator validator = new ToolValidator();
-        ToolDefinition tool = buildTool("getorders", "GET", "/orders", "http://localhost:8090");
+        ToolDefinition tool = buildTool("listOrders", "GET", "/orders", "http://localhost:8090");
         assertTrue(validator.isValid(tool, ALLOWED_URLS));
     }
 

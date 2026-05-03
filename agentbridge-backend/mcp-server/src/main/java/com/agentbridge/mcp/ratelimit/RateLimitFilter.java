@@ -7,7 +7,9 @@ import jakarta.inject.Inject;
 import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.container.ContainerRequestFilter;
 import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.ext.Provider;
 
+@Provider
 @Priority(2000)
 @ApplicationScoped
 public class RateLimitFilter implements ContainerRequestFilter {

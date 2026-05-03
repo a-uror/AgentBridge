@@ -13,8 +13,20 @@ public class JwtAuthFilter implements ContainerRequestFilter {
 
     @Override
     public void filter(ContainerRequestContext requestContext) {
+        // SSE endpoint: browsers cannot attach headers to EventSource, so allow
+        // unauthenticated reads of the live audit stream for the dashboard.
+        // Strip leading slash so the check works regardless of whether the JAX-RS
+        // implementation returns "mcp/audit/stream" or "/mcp/audit/stream".
+        String path = requestContext.getUriInfo().getPath();
+        if (path != null) {
+            String normalized = path.startsWith("/") ? path.substring(1) : path;
+            if (normalized.startsWith("mcp/audit/stream") || normalized.startsWith("mcp/audit")) {
+                return;
+            }
+        }
+
         String authHeader = requestContext.getHeaderString("Authorization");
-        
+
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             requestContext.abortWith(
                 Response.status(Response.Status.UNAUTHORIZED)

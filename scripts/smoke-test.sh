@@ -29,13 +29,13 @@ REFRESH=$(curl -sf -X POST http://localhost:9080/mcp/refresh \
   | python3 -c "import sys,json; data=json.load(sys.stdin); print(data['total'])")
 echo "  ✅ Tools after refresh: $REFRESH"
 
-echo "5. MCP tools/call (getorders)..."
+echo "5. MCP tools/call (listOrders)..."
 curl -sf -X POST http://localhost:9080/mcp/tools/call \
   -H "Authorization: Bearer $JWT" \
   -H "Content-Type: application/json" \
   -H "X-Request-ID: smoke-$(date +%s)" \
   -H "X-Caller: smoke-test" \
-  -d '{"toolName":"getorders","arguments":{}}' > /dev/null \
+  -d '{"toolName":"listOrders","arguments":{}}' > /dev/null \
   && echo "  ✅ Tool call OK" || echo "  ❌ FAIL"
 
 echo "6. Rate limit header present..."

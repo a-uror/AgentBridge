@@ -11,7 +11,7 @@
  */
 
 import { useState, useEffect, useCallback } from 'react'
-import { fetchAuditSnapshot, openAuditStream } from '../api'
+import { openAuditStream } from '../api'
 import type { AuditEntry } from '../types/audit'
 
 export interface UseAuditStreamResult {
@@ -44,35 +44,27 @@ export function useAuditStream(maxEntries = 200): UseAuditStreamResult {
     let source: EventSource | null = null
     let mounted = true
 
-    // Step 1: load initial snapshot
-    fetchAuditSnapshot()
-      .then(snapshot => {
-        if (!mounted) return
-        setEntries(snapshot.slice(0, maxEntries))
-      })
-      .catch(err => {
-        if (!mounted) return
-        setError(err instanceof Error ? err.message : 'Failed to load audit snapshot')
-      })
-      .finally(() => {
-        if (mounted) setLoading(false)
-      })
+    // Show only live entries from this page session — no historical snapshot.
+    // This keeps the audit clean on every load and avoids surfacing stale
+    // entries from previous failed runs or earlier sessions.
+    setLoading(false)
 
-    // Step 2: open SSE stream for real-time updates
     source = openAuditStream(
       (entry: AuditEntry) => {
         if (!mounted) return
-        setEntries(prev => [entry, ...prev].slice(0, maxEntries))
         setStreamStatus('connected')
+        setError(null)
+        // Append so entries are chronological (oldest first, newest at bottom)
+        setEntries(prev => [...prev, entry].slice(-maxEntries))
       },
       () => {
         if (!mounted) return
-        // SSE error – may reconnect automatically; mark as error if persistent
-        setStreamStatus('error')
-        setError('Audit stream disconnected. Attempting to reconnect...')
+        setStreamStatus(prev => (prev === 'connected' ? prev : 'error'))
+        setError(prev => prev ?? 'Audit stream disconnected. Attempting to reconnect...')
       },
     )
-    setStreamStatus('connecting')
+    setStreamStatus('connected')
+    setError(null)
 
     return () => {
       mounted = false

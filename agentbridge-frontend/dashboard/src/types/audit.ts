@@ -1,27 +1,32 @@
 /**
  * Type definitions for MCP audit log entries.
- * Mirrors the Java AuditEntry class.
+ * Mirrors the Java AuditEntry class (field names match Jackson serialisation).
  */
 
-/** A single PII-redacted audit log entry from the mcp-server. */
+export type ErrorType = 'VALIDATION_ERROR' | 'TOOL_ERROR' | 'SYSTEM_ERROR' | 'NONE'
+
+export type AuditStatus = 'SUCCESS' | 'TOOL_ERROR' | 'ERROR' | 'VALIDATION_ERROR' | 'BLOCKED'
+
 export interface AuditEntry {
-  /**
-   * The idempotency key from the X-Request-ID header.
-   * Correlates across agent-service, mcp-server, and enterprise-service logs.
-   */
   requestId: string
-  /** The MCP tool that was called (e.g. "cancelOrder") */
   toolName: string
-  /** JWT subject of the caller (e.g. "agent-service") */
+  /** Java serialises caller as both "caller" and "callerSubject" (alias getter) */
   callerSubject: string
-  /** UTC timestamp (ISO 8601 string) */
+  caller: string
   timestamp: string
-  /** Whether the tool call completed successfully */
+  /** Derived boolean — Java isSuccess() getter → "SUCCESS".equals(status) */
   success: boolean
-  /** Elapsed time from request receipt to response (ms) */
+  /** Java status string: SUCCESS | TOOL_ERROR | ERROR | VALIDATION_ERROR | BLOCKED */
+  status: AuditStatus
+  /** Java durationMs — also aliased as executionTimeMs */
   executionTimeMs: number
-  /** PII-redacted summary of the result (emails/phones masked) */
-  resultSummary: string
-  /** Error message if success === false; null otherwise */
+  durationMs: number
+  /** Java detail field — also aliased as errorMessage */
   errorMessage?: string
+  detail?: string
+  resultSummary?: string
+  validationErrors?: string[]
+  userInputRaw?: string
+  flagged?: boolean
+  errorType?: ErrorType
 }

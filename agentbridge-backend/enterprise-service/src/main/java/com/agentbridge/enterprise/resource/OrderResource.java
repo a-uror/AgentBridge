@@ -1,6 +1,7 @@
 package com.agentbridge.enterprise.resource;
 
 import com.agentbridge.enterprise.dto.CreateOrderRequest;
+import com.agentbridge.enterprise.entity.Customer;
 import com.agentbridge.enterprise.entity.Order;
 import com.agentbridge.enterprise.entity.OrderStatus;
 
@@ -29,14 +30,14 @@ import java.util.List;
 public class OrderResource {
 
     @GET
-    @Operation(summary = "List all orders", description = "Use this endpoint to retrieve all orders")
+    @Operation(operationId = "listOrders", summary = "List all orders", description = "Use this endpoint to retrieve all orders")
     public List<Order> listOrders() {
         return Order.listAll();
     }
 
     @GET
     @Path("/{id}")
-    @Operation(summary = "Get order by ID")
+    @Operation(operationId = "getOrder", summary = "Get order by ID")
     public Response getOrder(@PathParam("id") Long id) {
         Order order = Order.findById(id);
         if (order == null) {
@@ -47,10 +48,25 @@ public class OrderResource {
 
     @POST
     @Transactional
-    @Operation(summary = "Create a new order")
+    @Operation(operationId = "createOrder", summary = "Create a new order")
     public Response createOrder(CreateOrderRequest request) {
+        // Find customer by name (for backward compatibility) or create if doesn't exist
+        Customer customer = Customer.find("name", request.getCustomerName()).firstResult();
+        
+        if (customer == null) {
+            // Auto-create customer with generated email if not exists
+            customer = new Customer();
+            customer.setName(request.getCustomerName());
+            // Generate email from name: "John Doe" -> "john.doe@agentbridge.local"
+            String email = request.getCustomerName().toLowerCase()
+                .replaceAll("\\s+", ".")
+                .replaceAll("[^a-z0-9.]", "") + "@agentbridge.local";
+            customer.setEmail(email);
+            customer.persist();
+        }
+        
         Order order = new Order();
-        order.setCustomerName(request.getCustomerName());
+        order.setCustomer(customer);  // This also sets customerName
         order.setItem(request.getItem());
         order.setQuantity(request.getQuantity());
         order.setPrice(request.getPrice());
@@ -63,14 +79,18 @@ public class OrderResource {
     @DELETE
     @Path("/{id}")
     @Transactional
-    @Operation(summary = "Delete an order")
+    @Operation(operationId = "cancelOrder", summary = "Cancel an order",
+               description = "Cancels an order by setting its status to CANCELLED and returns the updated order with all fields")
     public Response deleteOrder(@PathParam("id") Long id) {
         Order order = Order.findById(id);
         if (order == null) {
             return Response.status(Response.Status.NOT_FOUND).build();
         }
-        order.delete();
-        return Response.status(Response.Status.NO_CONTENT).build();
+        // Set status to CANCELLED instead of deleting
+        order.setStatus(OrderStatus.CANCELLED);
+        order.persist();
+        // Return the updated order with all fields so the agent can show what changed
+        return Response.ok(order).build();
     }
 }
 

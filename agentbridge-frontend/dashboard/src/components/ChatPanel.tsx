@@ -15,7 +15,6 @@ import { useSessionId } from '../hooks/useSessionId'
  * - Tool call badges showing which MCP tools were invoked for each reply
  * - Processing time shown in the message metadata
  * - Enter to send (Shift+Enter for newline)
- * - Demo quick-prompts inline below the welcome message
  */
 export function ChatPanel() {
   const sessionId = useSessionId()
@@ -42,15 +41,6 @@ export function ChatPanel() {
     if (inputRef.current) inputRef.current.value = ''
     await send(text)
   }
-
-  // Demo quick-prompt buttons (for the 2-minute hackathon demo script)
-  const demoPrompts = [
-    'List my orders',
-    'Show pending orders',
-    'Cancel order 1001',
-    'Create order: 2 Widget Pros at $49.99 for Alice',
-    'Add an order cancellation endpoint using IBM Bob',
-  ]
 
   // Detect if the agent is currently running developFeature (Bob generation)
   // so we can show the specialised "Bob is building..." state.
@@ -85,34 +75,6 @@ export function ChatPanel() {
               <div className={`chat-bubble ${msg.role}`}>
                 {msg.content}
               </div>
-
-              {/* Quick prompts appear inline below the first welcome message */}
-              {i === 0 && msg.role === 'assistant' && (
-                <div style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '0.375rem',
-                  marginTop: '0.625rem',
-                  paddingLeft: '0.125rem',
-                }}>
-                  {demoPrompts.map(prompt => (
-                    <button
-                      key={prompt}
-                      className="quick-prompt-btn"
-                      onClick={() => {
-                        if (inputRef.current) {
-                          inputRef.current.value = prompt
-                          inputRef.current.focus()
-                        }
-                      }}
-                      disabled={sending}
-                    >
-                      <span className="quick-prompt-arrow">›</span>
-                      {prompt}
-                    </button>
-                  ))}
-                </div>
-              )}
 
               {/* Message metadata: time + processing time + tool call badges */}
               <div className="chat-meta" style={{

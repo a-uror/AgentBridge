@@ -32,8 +32,8 @@ export interface McpTool {
   httpMethod: string
   /** URL path template, e.g. "/orders/{id}/cancel" */
   path: string
-  /** Ordered list of parameters */
-  parameters: ToolParameter[]
+  /** Ordered list of parameters. May be omitted for tools with no params. */
+  parameters?: ToolParameter[]
   /** Whether the enterprise endpoint requires auth */
   requiresAuth: boolean
   /** OpenAPI operationId if available */

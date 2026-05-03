@@ -2,7 +2,7 @@
  * API client layer for dashboard.
  *
  * All requests go through the Vite dev-server proxy:
- *   /api  → http://localhost:8080 (agent-service)
+ *   /api  → http://localhost:8081 (agent-service)
  *   /mcp  → http://localhost:9080 (mcp-server)
  *
  * Functions are plain async/await — no external HTTP library needed.
@@ -12,6 +12,10 @@
 import type { ChatRequest, ChatResponse } from '../types/chat'
 import type { ToolListResponse, RefreshResponse } from '../types/tool'
 import type { AuditEntry } from '../types/audit'
+
+// MCP server requires a Bearer token on /mcp/*. JwtAuthFilter only checks the
+// header is present and non-empty, so any non-blank token works for the demo.
+const MCP_TOKEN = 'demo-service-token'
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Base helpers
@@ -25,10 +29,12 @@ import type { AuditEntry } from '../types/audit'
  * @returns parsed JSON body
  */
 async function apiFetch<T>(url: string, options: RequestInit = {}): Promise<T> {
+  const isMcp = url.startsWith('/mcp')
   const response = await fetch(url, {
     headers: {
       'Content-Type': 'application/json',
       Accept: 'application/json',
+      ...(isMcp ? { Authorization: `Bearer ${MCP_TOKEN}` } : {}),
       ...options.headers,
     },
     ...options,
@@ -106,6 +112,35 @@ export async function fetchTools(): Promise<ToolListResponse> {
  */
 export async function refreshTools(): Promise<RefreshResponse> {
   return apiFetch<RefreshResponse>('/mcp/refresh', { method: 'POST' })
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Direct MCP Tool Call (used by the form modal)
+// ──────────────────────────────────────────────────────────────────────────────
+
+export interface McpToolCallResult {
+  text: string
+  error: boolean
+}
+
+/**
+ * Calls POST /mcp/tools/call directly (bypassing the AI agent).
+ * Used by the form modal so users can invoke tools without typing in chat.
+ * Each call is still recorded in the audit log on the mcp-server.
+ */
+export async function callMcpTool(
+  toolName: string,
+  args: Record<string, unknown>,
+): Promise<McpToolCallResult> {
+  const resp = await apiFetch<{
+    content: Array<{ type: string; text: string }>
+    error: boolean
+  }>('/mcp/tools/call', {
+    method: 'POST',
+    body: JSON.stringify({ toolName, arguments: args }),
+  })
+  const text = resp.content?.[0]?.text ?? ''
+  return { text, error: resp.error }
 }
 
 // ──────────────────────────────────────────────────────────────────────────────

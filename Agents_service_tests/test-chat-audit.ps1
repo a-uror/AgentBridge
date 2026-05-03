@@ -8,7 +8,7 @@ Write-Host ""
 Write-Host "1. Checking if agent-service is running on port 8081..." -ForegroundColor Yellow
 $serviceRunning = $false
 try {
-    $response = Invoke-WebRequest -Uri http://localhost:8081/api/health -Method GET -ErrorAction Stop
+    $response = Invoke-WebRequest -Uri http://localhost:8081/q/health/live -Method GET -ErrorAction Stop
     if ($response.StatusCode -eq 200) {
         Write-Host "   ✓ Agent-service is running" -ForegroundColor Green
         $serviceRunning = $true
@@ -91,7 +91,7 @@ Write-Host ""
 # Test 4: Health check (should NOT be audited)
 Write-Host "5. Test 4: Health check (should NOT generate audit log)" -ForegroundColor Yellow
 try {
-    $response4 = Invoke-WebRequest -Uri http://localhost:8081/api/health -Method GET -ErrorAction Stop
+    $response4 = Invoke-WebRequest -Uri http://localhost:8081/q/health/live -Method GET -ErrorAction Stop
     Write-Host "   ✓ Health check successful" -ForegroundColor Green
     Write-Host "   Status: $($response4.StatusCode)" -ForegroundColor Gray
 } catch {

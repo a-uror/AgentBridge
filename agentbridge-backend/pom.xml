@@ -7,13 +7,15 @@
     <!--
         AgentBridge Parent POM
         ======================
-        Maven parent for the AgentBridge agent-service module.
+        Maven reactor for all AgentBridge backend modules.
 
-        Module:
-          agent-service – Quarkus + LangChain4j natural-language agent front-door (port 8081)
+        Build order (mvn clean install -DskipTests from this directory):
+          1. scanner          – JAR lib, no deps
+          2. enterprise-service – Quarkus 3.9.5, port 8090
+          3. mcp-server       – OpenLiberty WAR, port 9080, depends on scanner
+          4. agent-service    – Quarkus 3.15.2 + LangChain4j, port 8081
 
-        Build:  mvn clean install -DskipTests
-        Run:    mvn quarkus:dev -pl agent-service
+        Run:    see scripts/start-all.sh
     -->
 
     <groupId>com.agentbridge</groupId>
@@ -28,6 +30,9 @@
     </description>
 
     <modules>
+        <module>scanner</module>          <!-- JAR lib, no deps — must build first -->
+        <module>enterprise-service</module>
+        <module>mcp-server</module>       <!-- depends on scanner -->
         <module>agent-service</module>
     </modules>
 

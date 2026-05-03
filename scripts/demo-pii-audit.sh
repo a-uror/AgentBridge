@@ -16,7 +16,7 @@ curl -sf -X POST http://localhost:9080/mcp/tools/call \
   -H "Content-Type: application/json" \
   -H "X-Request-ID: pii-demo-$(date +%s)" \
   -H "X-Caller: alice@example.com" \
-  -d '{"toolName":"getorders","arguments":{}}' > /dev/null
+  -d '{"toolName":"listOrders","arguments":{}}' > /dev/null
 echo "  ✅ Tool called with alice@example.com as caller"
 
 echo "3. Checking audit log..."

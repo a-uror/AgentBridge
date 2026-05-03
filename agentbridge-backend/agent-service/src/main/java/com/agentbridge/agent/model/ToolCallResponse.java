@@ -1,57 +1,38 @@
 package com.agentbridge.agent.model;
 
+import java.util.List;
+import java.util.Map;
+
 /**
  * Response body returned by POST /mcp/tools/call.
- * Copied from mcp-server to avoid WAR dependency issues.
+ * Matches McpToolCallResponse on the mcp-server:
+ *   {"content":[{"type":"text","text":"..."}], "error": false}
  */
 public class ToolCallResponse {
 
-    private String toolName;
-    private boolean success;
-    private Object result;
-    private long executionTimeMs;
-    private String requestId;
-    private String errorMessage;
+    // MCP server returns a content array: [{type:"text", text:"<payload>"}]
+    private List<Map<String, Object>> content;
 
-    public static ToolCallResponse success(String toolName, Object result,
-                                           long executionTimeMs, String requestId) {
-        ToolCallResponse r = new ToolCallResponse();
-        r.toolName = toolName;
-        r.success = true;
-        r.result = result;
-        r.executionTimeMs = executionTimeMs;
-        r.requestId = requestId;
-        return r;
+    // Jackson maps isError() getter → "error" JSON field
+    private boolean error;
+
+    public List<Map<String, Object>> getContent() { return content; }
+    public void setContent(List<Map<String, Object>> content) { this.content = content; }
+
+    public boolean isError() { return error; }
+    public void setError(boolean error) { this.error = error; }
+
+    /** Convenience: true when the call succeeded (no error). */
+    public boolean isSuccess() { return !error; }
+
+    /** Extracts the plain-text payload from content[0].text, or returns fallback. */
+    public String getText() {
+        if (content != null && !content.isEmpty()) {
+            Object text = content.get(0).get("text");
+            if (text != null) return text.toString();
+        }
+        return null;
     }
-
-    public static ToolCallResponse failure(String toolName, String errorMessage,
-                                           long executionTimeMs, String requestId) {
-        ToolCallResponse r = new ToolCallResponse();
-        r.toolName = toolName;
-        r.success = false;
-        r.executionTimeMs = executionTimeMs;
-        r.requestId = requestId;
-        r.errorMessage = errorMessage;
-        return r;
-    }
-
-    public String getToolName() { return toolName; }
-    public void setToolName(String toolName) { this.toolName = toolName; }
-
-    public boolean isSuccess() { return success; }
-    public void setSuccess(boolean success) { this.success = success; }
-
-    public Object getResult() { return result; }
-    public void setResult(Object result) { this.result = result; }
-
-    public long getExecutionTimeMs() { return executionTimeMs; }
-    public void setExecutionTimeMs(long executionTimeMs) { this.executionTimeMs = executionTimeMs; }
-
-    public String getRequestId() { return requestId; }
-    public void setRequestId(String requestId) { this.requestId = requestId; }
-
-    public String getErrorMessage() { return errorMessage; }
-    public void setErrorMessage(String errorMessage) { this.errorMessage = errorMessage; }
 }
 
 // Made with Bob

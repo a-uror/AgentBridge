@@ -30,7 +30,7 @@ public class BackendGuard {
 
         if (!isAllowed) {
             auditLogger.logBlocked(targetUrl, "BACKEND_NOT_ALLOWLISTED");
-            throw new IllegalArgumentException("Backend URL not in allowlist: " + targetUrl);
+            throw new jakarta.ws.rs.ForbiddenException("Backend URL not in allowlist: " + targetUrl);
         }
     }
 }

@@ -37,17 +37,24 @@ public class McpAuditResource {
     @Path("/audit/stream")
     @Produces(MediaType.SERVER_SENT_EVENTS)
     public void streamAudit(@Context SseEventSink eventSink, @Context Sse sse) {
+        // Register this sink with the audit store for real-time updates
+        auditStore.registerSink(eventSink, sse);
+        
+        // Send initial snapshot
         try {
             List<AuditEntry> entries = auditStore.getAll();
             for (AuditEntry entry : entries) {
                 eventSink.send(sse.newEventBuilder()
+                    .name("audit")
                     .data(entry)
                     .mediaType(MediaType.APPLICATION_JSON_TYPE)
                     .build());
             }
-        } finally {
-            eventSink.close();
+        } catch (Exception e) {
+            // Log error but keep connection open
+            System.err.println("Error sending initial audit snapshot: " + e.getMessage());
         }
+        // Connection stays open - will be closed when client disconnects
     }
 }
 

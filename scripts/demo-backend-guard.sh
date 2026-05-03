@@ -1,8 +1,8 @@
 #!/bin/bash
-cd "$(dirname "$0")/.."
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+cd "$ROOT_DIR"
 export $(cat .env | xargs)
-export JAVA_HOME=/home/shel/.sdkman/candidates/java/21.0.3-tem
-export PATH=$JAVA_HOME/bin:$PATH
 JWT="test"
 
 echo "═══ Backend Guard Demo (AC-8) ═══"
@@ -27,7 +27,7 @@ RESPONSE=$(curl -sf -X POST http://localhost:9080/mcp/tools/call \
   -H "Content-Type: application/json" \
   -H "X-Request-ID: guard-legit-$(date +%s)" \
   -H "X-Caller: demo" \
-  -d '{"toolName":"getorders","arguments":{}}')
+  -d '{"toolName":"listOrders","arguments":{}}')
 ERROR=$(echo $RESPONSE | python3 -c "import sys,json; print(json.load(sys.stdin)['error'])")
 [ "$ERROR" = "False" ] \
   && echo "  ✅ Legitimate call to localhost:8090 — ALLOWED" \
@@ -48,7 +48,7 @@ BLOCKED_ERROR=$(echo $BLOCKED_RESPONSE | python3 -c "import sys,json; print(json
 
 echo ""
 echo "4. BackendGuard unit test..."
-cd mcp-server && mvn test -Dtest=BackendGuardTest -q \
+cd "$ROOT_DIR/agentbridge-backend/mcp-server" && mvn test -Dtest=BackendGuardTest -q \
   && echo "  ✅ BackendGuardTest passed — allowlisted passes, non-allowlisted throws" \
   || echo "  ❌ Test failed"
 

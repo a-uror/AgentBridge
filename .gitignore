@@ -3,7 +3,7 @@
 .env.local
 .env.*.local
 *.env.local
-agentbridge-backend/agent-service/.env
+agentbridge-backend/**/.env
 
 # ── Java / Maven build output ─────────────────────────────────────────────────
 target/
@@ -11,20 +11,27 @@ target/
 *.jar
 !*-sources.jar
 
-# ── Quarkus dev mode ──────────────────────────────────────────────────────────
+# ── H2 database files ─────────────────────────────────────────────────────────
+data/
+*.mv.db
+*.trace.db
+*.lock.db
+*.db
+
+# ── Quarkus dev mode generated files ──────────────────────────────────────────
 .quarkus/
 quarkus-app/
 
-# ── Node / Frontend dependencies ──────────────────────────────────────────────
-node_modules/
-agentbridge-frontend/dashboard/node_modules/
+# ── Liberty server runtime (downloaded on first build, ~200MB) ────────────────
+agentbridge-backend/mcp-server/target/liberty/
 
-# ── Frontend build output ─────────────────────────────────────────────────────
+# ── Node / Frontend ───────────────────────────────────────────────────────────
+node_modules/
 dist/
 build/
 *.local
 
-# ── IDE files ─────────────────────────────────────────────────────────────────
+# ── IDE ────────────────────────────────────────────────────────────────────────
 .idea/
 *.iml
 .eclipse/
@@ -46,3 +53,22 @@ jacoco.exec
 # ── Logs ─────────────────────────────────────────────────────────────────────
 *.log
 logs/
+
+# ── Screenshots / debug images (root-level only) ──────────────────────────────
+/E*.png
+/Screenshot*.png
+/*.png
+/*.jpg
+/*.jpeg
+
+# ── Submission artifacts (generated docs, not source) ────────────────────────
+/DELIVERABLE_*.md
+/IMPLEMENTATION_PLAN.md
+/*.docx
+
+# ── Miscellaneous ─────────────────────────────────────────────────────────────
+*.tmp
+*.bak
+*.swp
+*.swo
+.cache/

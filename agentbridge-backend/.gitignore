@@ -1,8 +1,24 @@
-# Maven build output
+# ── Maven build output ────────────────────────────────────────────────────────
 target/
 *.class
+*.jar
+!*-sources.jar
 
-# IDE files
+# ── H2 database files ─────────────────────────────────────────────────────────
+data/
+*.mv.db
+*.trace.db
+*.lock.db
+*.db
+
+# ── Quarkus dev mode ──────────────────────────────────────────────────────────
+.quarkus/
+quarkus-app/
+
+# ── Liberty server runtime (~200MB, downloaded by liberty-maven-plugin) ───────
+mcp-server/target/liberty/
+
+# ── IDE ────────────────────────────────────────────────────────────────────────
 .idea/
 *.iml
 .eclipse/
@@ -11,20 +27,17 @@ target/
 .project
 *.launch
 
-# Quarkus dev mode generated files
-.quarkus/
-quarkus-app/
-
-# Liberty server runtime (downloaded by liberty-maven-plugin on first build)
-mcp-server/target/liberty/
-
-# Environment secrets – NEVER commit these
-.env
+# ── Secrets — NEVER commit ───────────────────────────────────────────────────
+**/.env
 *.env.local
 
-# OS
+# ── OS ────────────────────────────────────────────────────────────────────────
 .DS_Store
 Thumbs.db
 
-# Test coverage
+# ── Test coverage ─────────────────────────────────────────────────────────────
 jacoco.exec
+*.exec
+
+# ── Logs ─────────────────────────────────────────────────────────────────────
+*.log

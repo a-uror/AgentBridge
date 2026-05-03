@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { useTools } from '../hooks/useTools'
+import { FormModal, hasForm } from './FormModal'
 
 /**
  * Tools Panel – leftmost column of the 3-column dashboard layout.
@@ -26,6 +28,8 @@ export function ToolsPanel() {
     recentlyRemoved,
     refresh,
   } = useTools()
+
+  const [activeFormTool, setActiveFormTool] = useState<string | null>(null)
 
   const handleRefresh = async () => {
     const result = await refresh()
@@ -116,16 +120,25 @@ export function ToolsPanel() {
                   {tool.httpMethod}
                 </span>
                 <span className="tool-name">{tool.name}</span>
-                {isNew && (
-                  <span className="badge badge-green" style={{ marginLeft: 'auto' }}>NEW</span>
-                )}
+                <div style={{ marginLeft: 'auto', display: 'flex', gap: '0.3rem', alignItems: 'center' }}>
+                  {isNew && <span className="badge badge-green">NEW</span>}
+                  {hasForm(tool.name) && (
+                    <button
+                      className="tool-form-btn"
+                      onClick={() => setActiveFormTool(tool.name)}
+                      title={`Open ${tool.name} form`}
+                    >
+                      ⊞ Form
+                    </button>
+                  )}
+                </div>
               </div>
               <div className="tool-path">{tool.path}</div>
               {tool.description && tool.description !== 'No description provided' && (
                 <div className="tool-description">{tool.description}</div>
               )}
               {/* Parameter chips */}
-              {tool.parameters.length > 0 && (
+              {tool.parameters && tool.parameters.length > 0 && (
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.25rem', marginTop: '0.375rem' }}>
                   {tool.parameters.map(param => (
                     <span
@@ -148,6 +161,14 @@ export function ToolsPanel() {
           )
         })}
       </div>
+
+      {/* ── Form modal ──────────────────────────────────────────────── */}
+      {activeFormTool && (
+        <FormModal
+          toolName={activeFormTool}
+          onClose={() => setActiveFormTool(null)}
+        />
+      )}
     </div>
   )
 }
