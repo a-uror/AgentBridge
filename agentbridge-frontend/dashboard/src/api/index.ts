@@ -13,9 +13,8 @@ import type { ChatRequest, ChatResponse } from '../types/chat'
 import type { ToolListResponse, RefreshResponse } from '../types/tool'
 import type { AuditEntry } from '../types/audit'
 
-// MCP server requires a Bearer token on /mcp/*. JwtAuthFilter only checks the
-// header is present and non-empty, so any non-blank token works for the demo.
-const MCP_TOKEN = 'demo-service-token'
+// Must match MCP_SERVICE_TOKEN across services. Override with VITE_MCP_SERVICE_TOKEN.
+const MCP_TOKEN = import.meta.env.VITE_MCP_SERVICE_TOKEN || 'dev-service-token'
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Base helpers

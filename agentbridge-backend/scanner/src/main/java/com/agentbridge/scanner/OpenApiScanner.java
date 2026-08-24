@@ -38,4 +38,3 @@ public class OpenApiScanner {
     }
 }
 
-// Made with Bob

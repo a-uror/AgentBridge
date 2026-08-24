@@ -35,9 +35,6 @@ import java.util.UUID;
  * <p>Each tool method builds a {@link ToolCallRequest}, sends it to the mcp-server
  * via {@link McpServerClient}, and returns the raw JSON result as a String.
  * LangChain4j then formats this into a natural-language reply.
- *
- * <p>IBM Bob will add tool methods to this class (e.g., {@code cancelOrder}) when
- * it generates the new endpoint during the hackathon demo.
  */
 @ApplicationScoped
 public class McpToolService {
@@ -173,7 +170,7 @@ public class McpToolService {
           "'Alice\\'s order', or any capitalized proper name in the sentence.\n\n" +
           "EXTRACTION EXAMPLES:\n" +
           "• 'order 5 laptops for Alice at $1000 each' → item='Laptop', quantity=5, price=1000.0, customerName='Alice'\n" +
-          "• 'buy 3 phones for Bob at $500 per unit' → item='Phone', quantity=3, price=500.0, customerName='Bob'\n" +
+          "• 'buy 3 phones for Ben at $500 per unit' → item='Phone', quantity=3, price=500.0, customerName='Ben'\n" +
           "• 'I want 10 widgets for Carol, $25 each' → item='Widget', quantity=10, price=25.0, customerName='Carol'\n" +
           "• 'get me 2 monitors for David, they\\'re $300 apiece' → item='Monitor', quantity=2, price=300.0, customerName='David'\n" +
           "• 'Frank needs 4 tablets at 600 dollars each' → item='Tablet', quantity=4, price=600.0, customerName='Frank'\n\n" +
@@ -453,7 +450,7 @@ public class McpToolService {
     }
 
     // ──────────────────────────────────────────────────────────────────────────
-    // Cancel order (Bob-generated endpoint — added to registry via /mcp/refresh)
+    // Cancel order endpoint — registered via OpenAPI scan /mcp/refresh
     // ──────────────────────────────────────────────────────────────────────────
 
     /**

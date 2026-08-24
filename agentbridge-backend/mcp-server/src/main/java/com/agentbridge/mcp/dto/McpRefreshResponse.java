@@ -53,4 +53,3 @@ public class McpRefreshResponse {
     }
 }
 
-// Made with Bob

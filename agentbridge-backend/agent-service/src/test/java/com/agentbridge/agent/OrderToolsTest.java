@@ -142,12 +142,12 @@ class OrderToolsTest {
     }
 
     @Test
-    @DisplayName("createOrder: 'buy 3 phones for Bob at $500 per unit' scenario")
+    @DisplayName("createOrder: 'buy 3 phones for Ben at $500 per unit' scenario")
     void createOrderScenario2() {
         when(mcpServerClient.callTool(anyString(), any()))
-                .thenReturn(successResponse("{\"id\":1002,\"item\":\"Phone\",\"quantity\":3,\"price\":500.0,\"customerName\":\"Bob\"}"));
+                .thenReturn(successResponse("{\"id\":1002,\"item\":\"Phone\",\"quantity\":3,\"price\":500.0,\"customerName\":\"Ben\"}"));
 
-        String result = service.createOrder("Phone", 3, 500.0, "Bob");
+        String result = service.createOrder("Phone", 3, 500.0, "Ben");
 
         ArgumentCaptor<ToolCallRequest> captor = ArgumentCaptor.forClass(ToolCallRequest.class);
         verify(mcpServerClient).callTool(anyString(), captor.capture());
@@ -156,7 +156,7 @@ class OrderToolsTest {
         assertThat(args.get("item")).isEqualTo("Phone");
         assertThat(args.get("quantity")).isEqualTo(3);
         assertThat(args.get("price")).isEqualTo(500.0);
-        assertThat(args.get("customerName")).isEqualTo("Bob");
+        assertThat(args.get("customerName")).isEqualTo("Ben");
     }
 
     @Test

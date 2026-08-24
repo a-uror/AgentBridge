@@ -35,4 +35,3 @@ public class ToolCallResponse {
     }
 }
 
-// Made with Bob

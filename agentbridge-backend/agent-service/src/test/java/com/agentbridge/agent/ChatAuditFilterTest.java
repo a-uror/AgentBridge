@@ -297,4 +297,3 @@ class ChatAuditFilterTest {
     }
 }
 
-// Made with Bob

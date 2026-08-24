@@ -44,4 +44,3 @@ public class ToolDiff {
     }
 }
 
-// Made with Bob

@@ -58,4 +58,3 @@ public class McpAuditResource {
     }
 }
 
-// Made with Bob

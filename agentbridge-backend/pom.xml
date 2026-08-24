@@ -25,8 +25,8 @@
 
     <name>AgentBridge :: Parent</name>
     <description>
-        AgentBridge uses IBM Bob to make any Java microservice AI-agent-ready in minutes,
-        accelerating feature delivery and agent adoption simultaneously.
+        AgentBridge bridges Java REST microservices to AI agents via OpenAPI scanning,
+        MCP tool registration, and LangChain4j orchestration.
     </description>
 
     <modules>

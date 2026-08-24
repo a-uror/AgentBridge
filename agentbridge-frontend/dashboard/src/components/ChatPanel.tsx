@@ -11,7 +11,6 @@ import { useSessionId } from '../hooks/useSessionId'
  *
  * Features:
  * - Per-tab session ID wired to agent-service memory window (follow-up questions work)
- * - "Bob is generating..." state shown when developFeature tool is in progress
  * - Tool call badges showing which MCP tools were invoked for each reply
  * - Processing time shown in the message metadata
  * - Enter to send (Shift+Enter for newline)
@@ -41,16 +40,6 @@ export function ChatPanel() {
     if (inputRef.current) inputRef.current.value = ''
     await send(text)
   }
-
-  // Detect if the agent is currently running developFeature (Bob generation)
-  // so we can show the specialised "Bob is building..." state.
-  const isBobGenerating =
-    sending &&
-    messages.length > 0 &&
-    messages[messages.length - 1].role === 'user' &&
-    /build|add|create|generate|develop|remove|delete|fix|refactor/i.test(
-      messages[messages.length - 1].content
-    )
 
   return (
     <div className="panel" style={{ flex: '1.4' }}>
@@ -95,26 +84,9 @@ export function ChatPanel() {
             </div>
           ))}
 
-          {/* Specialised Bob generation state — shown when agent may be calling Bob */}
-          {isBobGenerating && (
-            <div className="bob-generating">
-              <div className="bob-generating-header">
-                <span className="bob-generating-icon">⚡</span>
-                <span className="bob-generating-title">IBM Bob is generating…</span>
-              </div>
-              <div className="bob-generating-steps">
-                <div className="bob-step bob-step-active">Analysing requirement</div>
-                <div className="bob-step">Generating code</div>
-                <div className="bob-step">Writing files</div>
-                <div className="bob-step">Refreshing tool registry</div>
-              </div>
-            </div>
-          )}
-
-          {/* Standard typing indicator (non-Bob requests) */}
-          {sending && !isBobGenerating && (
+          {sending && (
             <div className="chat-bubble assistant" style={{ padding: 0 }}>
-              <div className="typing-indicator">
+              <div className="typing-indicator" aria-label="Agent is working">
                 <div className="typing-dot" />
                 <div className="typing-dot" />
                 <div className="typing-dot" />

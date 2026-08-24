@@ -110,4 +110,3 @@ public class CustomerResource {
     }
 }
 
-// Made with Bob

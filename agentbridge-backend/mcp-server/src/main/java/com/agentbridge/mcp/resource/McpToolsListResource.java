@@ -26,4 +26,3 @@ public class McpToolsListResource {
     }
 }
 
-// Made with Bob

@@ -27,4 +27,3 @@ public class McpToolCallResponse {
     }
 }
 
-// Made with Bob

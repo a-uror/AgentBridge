@@ -31,7 +31,7 @@ class PiiRedactorTest {
 
     @Test
     void testMultipleEmailsRedacted() {
-        String input = "Email alice@example.com or bob@test.org";
+        String input = "Email alice@example.com or ben@test.org";
         String result = redactor.redact(input);
         assertEquals("Email a***@example.com or b***@test.org", result);
     }
@@ -167,4 +167,3 @@ class PiiRedactorTest {
     }
 }
 
-// Made with Bob

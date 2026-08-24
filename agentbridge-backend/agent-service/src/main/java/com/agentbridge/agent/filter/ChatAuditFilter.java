@@ -242,4 +242,3 @@ public class ChatAuditFilter implements ContainerRequestFilter, ContainerRespons
     }
 }
 
-// Made with Bob

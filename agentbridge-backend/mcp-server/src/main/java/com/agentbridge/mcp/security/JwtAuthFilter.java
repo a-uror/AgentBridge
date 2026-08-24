@@ -51,4 +51,3 @@ public class JwtAuthFilter implements ContainerRequestFilter {
     }
 }
 
-// Made with Bob

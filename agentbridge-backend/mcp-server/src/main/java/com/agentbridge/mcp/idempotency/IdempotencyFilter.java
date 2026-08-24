@@ -50,4 +50,3 @@ public class IdempotencyFilter implements ContainerRequestFilter {
     }
 }
 
-// Made with Bob

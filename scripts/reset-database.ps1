@@ -36,4 +36,3 @@ Write-Host "   - List customers: should see Hans Matere, Sarah Odhiambo, etc."
 Write-Host "   - List orders: should see orders from the same customers"
 Write-Host ""
 
-# Made with Bob

@@ -47,4 +47,3 @@ public class Customer extends PanacheEntityBase {
     public void setVersion(Long version) { this.version = version; }
 }
 
-// Made with Bob

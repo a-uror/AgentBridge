@@ -95,4 +95,3 @@ Write-Host ""
 
 mvn compile quarkus:dev
 
-# Made with Bob

@@ -1,6 +1,6 @@
 # AgentBridge
 
-AgentBridge is a full-stack middleware platform that bridges Java REST microservices with AI agents. It automatically scans an OpenAPI specification, registers every endpoint as a typed, secured MCP (Model Context Protocol) tool, and exposes those tools to an IBM watsonx-powered natural-language agent — without any manual wiring.
+AgentBridge is a full-stack middleware platform that bridges Java REST microservices with AI agents. It automatically scans an OpenAPI specification, registers every endpoint as a typed, secured MCP (Model Context Protocol) tool, and exposes those tools to an Ollama-powered natural-language agent.
 
 Users interact through a three-panel React dashboard: chat in plain English, manage tools visually, and watch every backend call stream through a real-time PII-redacted audit log.
 
@@ -13,7 +13,7 @@ Users interact through a three-panel React dashboard: chat in plain English, man
 │           Dashboard UI  (React 18 + Vite + TypeScript)  :5173   │
 │    ┌──────────────┐  ┌─────────────────┐  ┌──────────────────┐  │
 │    │  Tools Panel │  │   Chat Panel    │  │  Audit Log Panel │  │
-│    │  Form modals │  │  watsonx agent  │  │  SSE live stream │  │
+│    │  Form modals │  │  Ollama agent   │  │  SSE live stream │  │
 │    └──────────────┘  └────────┬────────┘  └────────┬─────────┘  │
 └───────────────────────────────┼─────────────────────┼───────────┘
                                 │ POST /api/chat       │ SSE
@@ -23,7 +23,7 @@ Users interact through a three-panel React dashboard: chat in plain English, man
                     │   :8081             │  │     :9080            │
                     │   Quarkus +         │  │  IBM Liberty +       │
                     │   LangChain4j +     │──│  MicroProfile        │
-                    │   IBM watsonx LLM   │  │  JWT · Rate Limit    │
+                    │   Ollama (llama3.1) │  │  JWT · Rate Limit    │
                     └─────────────────────┘  │  Idempotency · Audit │
                                              │  PII Redaction       │
                                              └──────────┬───────────┘
@@ -45,7 +45,7 @@ Users interact through a three-panel React dashboard: chat in plain English, man
 | `enterprise-service` | 8090 | Quarkus 3.9 · Panache · H2 | Orders & Customers CRUD REST API |
 | `scanner` | — | Java library | Parses OpenAPI specs → `ToolDefinition` objects |
 | `mcp-server` | 9080 | IBM Liberty · MicroProfile 6.1 | MCP protocol: JWT auth, rate-limiting, idempotency, PII-redacted audit SSE |
-| `agent-service` | 8081 | Quarkus 3 · LangChain4j 0.26 · watsonx | Natural-language AI agent |
+| `agent-service` | 8081 | Quarkus 3 · LangChain4j 0.26 · Ollama | Natural-language AI agent |
 | `dashboard` | 5173 | React 18 · Vite 5 · TypeScript 5 | 3-column dashboard: Tools / Chat / Audit |
 
 ---
@@ -55,7 +55,7 @@ Users interact through a three-panel React dashboard: chat in plain English, man
 - **Java 21** (Temurin recommended)
 - **Maven 3.9+**
 - **Node.js 20+**
-- **IBM watsonx.ai** account — API key and Project ID ([IBM Cloud](https://cloud.ibm.com))
+- **[Ollama](https://ollama.com)** with model `llama3.1` (`ollama pull llama3.1`)
 
 ---
 
@@ -71,19 +71,26 @@ cd AgentBridge
 Each service reads its configuration from a `.env` file. Copy the examples and fill in your credentials:
 
 ```bash
-cp agentbridge-backend/agent-service/.env.example       agentbridge-backend/agent-service/.env
-cp agentbridge-backend/enterprise-service/.env.example  agentbridge-backend/enterprise-service/.env
+cp .env.example .env
+# Optional per-module copies:
+# cp agentbridge-backend/agent-service/.env.example       agentbridge-backend/agent-service/.env
+# cp agentbridge-backend/enterprise-service/.env.example  agentbridge-backend/enterprise-service/.env
 ```
 
 Required variables:
 
 ```env
-WATSONX_API_KEY=<your-ibm-watsonx-api-key>
-WATSONX_PROJECT_ID=<your-project-id>
-WATSONX_BASE_URL=https://us-south.ml.cloud.ibm.com
+OLLAMA_BASE_URL=http://localhost:11434
+OLLAMA_CHAT_MODEL=llama3.1
 
 # Must match across all services
 MCP_SERVICE_TOKEN=<any-random-secret-string>
+```
+
+Pull the chat model before starting the agent:
+
+```bash
+ollama pull llama3.1
 ```
 
 ### 2. Start the enterprise service
@@ -131,7 +138,7 @@ Opens at **http://localhost:5173**.
 
 ### Chat Panel
 
-Send natural-language instructions to the watsonx agent. The agent resolves the intent, selects the appropriate MCP tool, calls the enterprise service, and returns the result in plain English.
+Send natural-language instructions to the Ollama agent. The agent resolves the intent, selects the appropriate MCP tool, calls the enterprise service, and returns the result in plain English.
 
 Example inputs:
 
@@ -164,11 +171,11 @@ Displays all registered MCP tools. Each card has a **Form** button that opens a 
 
 | Variable | Required | Default | Description |
 |----------|----------|---------|-------------|
-| `WATSONX_API_KEY` | Yes | — | IBM watsonx.ai API key |
-| `WATSONX_PROJECT_ID` | Yes | — | watsonx project ID |
-| `WATSONX_BASE_URL` | No | `https://us-south.ml.cloud.ibm.com` | watsonx regional endpoint |
-| `MCP_SERVICE_TOKEN` | No | `dev-service-token` | Shared secret for service-to-service auth |
+| `OLLAMA_BASE_URL` | No | `http://localhost:11434` | Ollama server URL |
+| `OLLAMA_CHAT_MODEL` | No | `llama3.1` | Ollama chat model name |
+| `MCP_SERVICE_TOKEN` | Yes (prod) | `dev-service-token` | Shared secret for service-to-service auth |
 | `MCP_SERVER_URL` | No | `http://localhost:9080` | MCP server base URL (read by agent-service) |
+| `DASHBOARD_ORIGINS` | No | `http://localhost:5173` | CORS origins for agent-service |
 
 ---
 
@@ -246,7 +253,7 @@ AgentBridge/
 │   ├── pom.xml                          Parent POM (multi-module)
 │   ├── enterprise-service/              Orders & Customers REST API (Quarkus + H2)
 │   ├── mcp-server/                      MCP protocol server (IBM Liberty + MicroProfile)
-│   ├── agent-service/                   AI agent (Quarkus + LangChain4j + watsonx)
+│   ├── agent-service/                   AI agent (Quarkus + LangChain4j + Ollama)
 │   └── scanner/                         OpenAPI → ToolDefinition parser (Java library)
 ├── agentbridge-frontend/
 │   └── dashboard/                       React 18 + Vite dashboard
@@ -255,8 +262,7 @@ AgentBridge/
 │           ├── hooks/                   useChat, useTools, useAuditStream, useSessionId
 │           ├── api/                     HTTP + SSE client layer
 │           └── types/                   TypeScript interfaces
-├── Agents_service_tests/                Test scripts and prompt history
-│   ├── prompts/                         Numbered prompt files (01–10)
+├── Agents_service_tests/                Integration test scripts
 │   └── test-chat-audit.ps1              Chat + audit integration test
 ├── scripts/                             Utility and startup scripts
 │   ├── start-all.ps1                    Start all services (Windows)
@@ -264,9 +270,7 @@ AgentBridge/
 │   ├── reset-database.ps1               Reset H2 database to seed state
 │   ├── smoke-test.sh                    Basic connectivity smoke test
 │   └── test-agent-backend-integration.ps1  End-to-end integration test
-├── bob_sessions/                        IBM Bob session logs and screenshots
 ├── logs/                                Runtime service logs
-├── prompts/                             Claude Code build prompts (001–005)
 ├── .env.example                         Root environment variable template
 └── README.md
 ```
@@ -275,7 +279,7 @@ AgentBridge/
 
 ## Built With
 
-- [IBM watsonx.ai](https://www.ibm.com/watsonx) — `meta-llama/llama-3-3-70b-instruct` via managed inference
+- [Ollama](https://ollama.com) — local `llama3.1` chat model
 - [Quarkus](https://quarkus.io) — Java microservice runtime
 - [LangChain4j](https://github.com/langchain4j/langchain4j) — Java LLM orchestration
 - [IBM OpenLiberty](https://openliberty.io) — MCP server runtime
@@ -283,4 +287,4 @@ AgentBridge/
 
 ---
 
-*IBM Dev Day: Bob Edition · AI Agents Track · 2026*
+*AgentBridge · production hardening in progress*

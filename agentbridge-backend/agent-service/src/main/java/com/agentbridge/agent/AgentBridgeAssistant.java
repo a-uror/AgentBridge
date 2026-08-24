@@ -1,6 +1,5 @@
 package com.agentbridge.agent;
 
-import com.agentbridge.agent.tools.DevelopmentTool;
 import dev.langchain4j.service.MemoryId;
 import dev.langchain4j.service.SystemMessage;
 import dev.langchain4j.service.UserMessage;
@@ -11,34 +10,12 @@ import io.quarkiverse.langchain4j.RegisterAiService;
  *
  * <p>Quarkus auto-generates the implementation at build time by combining:
  * <ul>
- *   <li>The IBM watsonx Granite 3 8B Instruct model (configured in application.properties)</li>
+ *   <li>The configured Ollama chat model (default {@code llama3.1})</li>
  *   <li>The {@link McpToolService} {@code @Tool} methods (exposed to the LLM as callable functions)</li>
- *   <li>A {@link dev.langchain4j.memory.ChatMemory} window of the last 10 exchanges</li>
+ *   <li>Chat memory keyed by {@code @MemoryId}</li>
  * </ul>
- *
- * <p>Annotated with {@code @RegisterAiService} which tells Quarkus to:
- * <ol>
- *   <li>Bind the interface to the configured watsonx chat model</li>
- *   <li>Register {@link McpToolService} as the tool provider</li>
- *   <li>Enable chat memory keyed by the {@code @MemoryId} parameter</li>
- * </ol>
- *
- * <p>The system prompt instructs the model to:
- * <ul>
- *   <li>Identify as AgentBridge, an enterprise order management assistant</li>
- *   <li>Only use the provided tools to fetch or modify data</li>
- *   <li>Respond concisely and reference tool results explicitly</li>
- *   <li>Never hallucinate data – only report what the tools return</li>
- * </ul>
- *
- * <p>Usage from {@link ChatResource}:
- * <pre>{@code
- * @Inject AgentBridgeAssistant assistant;
- *
- * String reply = assistant.chat("default-session", "List my orders");
- * }</pre>
  */
-@RegisterAiService(tools = {McpToolService.class, DevelopmentTool.class})
+@RegisterAiService(tools = {McpToolService.class})
 public interface AgentBridgeAssistant {
 
     /**
@@ -91,7 +68,6 @@ public interface AgentBridgeAssistant {
             cancel/remove/delete order [N] → cancelOrder(N)
             delete/remove customer [N] → deleteCustomer(N)
             refresh / refresh tools → refreshToolRegistry()
-            build/add/generate [feature] → developFeature("create", description)
 
             RULES:
             1. Call exactly ONE tool per message, then stop and format the result.
@@ -101,6 +77,7 @@ public interface AgentBridgeAssistant {
             5. createCustomer needs name + email. If both are missing ask once.
             6. On error from a tool, report the error in plain English. Do not retry.
             7. cancelOrder and deleteCustomer: after calling, confirm what changed.
+            8. Do not claim you can generate or deploy new code or endpoints.
 
             OUTPUT FORMAT:
             - Plain English only — no JSON, no field names, no curly braces.

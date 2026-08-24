@@ -196,4 +196,3 @@ if ($test1 -and $test2 -and $test3) {
     exit 1
 }
 
-# Made with Bob

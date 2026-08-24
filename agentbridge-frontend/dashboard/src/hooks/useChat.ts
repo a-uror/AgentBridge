@@ -18,20 +18,14 @@ const WELCOME_MESSAGE: ChatMessage = {
   role: 'assistant',
   content:
     'Welcome to AgentBridge.\n\n' +
-    'Just talk naturally — I understand synonyms and context.\n\n' +
-    '  Orders\n' +
-    '  • "Show me all orders" / "List orders" / "What orders do we have?"\n' +
-    '  • "Show pending ones" / "Any shipped orders?"\n' +
-    '  • "Get order 1001" / "Look up Wanjiku\'s order"\n' +
-    '  • "Buy 3 laptops at $999 for Alice" / "Order some widgets"\n' +
-    '    (I\'ll ask for anything I can\'t figure out)\n' +
-    '  • "Cancel order 1001" / "Remove it" / "Drop Wanjiku\'s order"\n\n' +
-    '  Customers\n' +
-    '  • "Show all customers" / "List clients"\n' +
-    '  • "Get customer 1"\n\n' +
-    '  System\n' +
-    '  • "Refresh the tools"\n\n' +
-    'I\'ll resolve names, IDs and context automatically.',
+    'Ask in plain English about orders and customers.\n\n' +
+    'Examples:\n' +
+    '  • "Show me all orders"\n' +
+    '  • "Get order 1001"\n' +
+    '  • "Buy 3 laptops at $999 for Alice"\n' +
+    '  • "Cancel order 1001"\n' +
+    '  • "List customers"\n' +
+    '  • "Refresh the tools"',
   timestamp: new Date().toISOString(),
 }
 

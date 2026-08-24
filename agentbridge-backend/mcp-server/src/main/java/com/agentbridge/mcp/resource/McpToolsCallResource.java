@@ -43,4 +43,3 @@ public class McpToolsCallResource {
     }
 }
 
-// Made with Bob

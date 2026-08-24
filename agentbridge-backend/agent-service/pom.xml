@@ -10,12 +10,12 @@
         Users send plain English messages; LangChain4j selects the appropriate @Tool method
         which calls the MCP server to execute against enterprise-service.
 
-        Port:  8080
-        LLM:   IBM watsonx Granite 3 8B Instruct (via quarkus-langchain4j-watsonx)
+        Port:  8081
+        LLM:   Ollama (llama3.1) via quarkus-langchain4j-ollama
 
         REST Endpoints:
           POST /api/chat   – { "message": "List my orders" } -> { "reply": "..." }
-          GET  /api/health – simple readiness check
+          GET  /api/health – readiness including Ollama reachability
 
         Key classes:
           AgentBridgeAssistant  – @RegisterAiService interface (LangChain4j orchestrator)
@@ -23,7 +23,7 @@
           ChatResource          – JAX-RS endpoint that exposes the chat API to the frontend
 
         Run in dev mode:  mvn quarkus:dev -pl agent-service
-        Requires:  WATSONX_API_KEY and WATSONX_PROJECT_ID env vars (see .env.example)
+        Requires: Ollama running locally (ollama pull llama3.1) — see root .env.example
     -->
 
     <parent>
@@ -55,13 +55,12 @@
         </dependency>
 
         <!--
-            IBM watsonx integration for LangChain4j.
-            Connects to Granite 3 8B Instruct via watsonx.ai API.
-            Requires WATSONX_API_KEY + WATSONX_PROJECT_ID environment variables.
+            Local Ollama integration for LangChain4j (production-friendly self-hosted LLM).
+            Default model: llama3.1 — override with OLLAMA_CHAT_MODEL.
         -->
         <dependency>
             <groupId>io.quarkiverse.langchain4j</groupId>
-            <artifactId>quarkus-langchain4j-watsonx</artifactId>
+            <artifactId>quarkus-langchain4j-ollama</artifactId>
         </dependency>
 
         <!-- In-memory chat history (window memory, last 10 exchanges) -->

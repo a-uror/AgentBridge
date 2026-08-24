@@ -10,13 +10,9 @@ import { FormModal, hasForm } from './FormModal'
  *
  * Key features:
  * - "Refresh" button triggers POST /mcp/refresh (scanner rescan) and POST /mcp/tools/list
- * - Newly added tools flash green for 5 seconds (AC-5 diff highlight for Bob demo)
+ * - Newly added tools flash green for 5 seconds (diff highlight)
  * - Tool count badge in the header
- * - IBM Carbon HTTP method colour coding (GET=green, POST=blue, DELETE=red, etc.)
- *
- * This is the panel where the "money shot" is visible:
- * after IBM Bob generates POST /orders/{id}/cancel and the user clicks Refresh,
- * the new "cancelOrder" tool card appears with a green highlight animation.
+ * - HTTP method colour coding (GET=green, POST=blue, DELETE=red, etc.)
  */
 export function ToolsPanel() {
   const {

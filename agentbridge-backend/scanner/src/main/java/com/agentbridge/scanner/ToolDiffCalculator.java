@@ -38,4 +38,3 @@ public class ToolDiffCalculator {
     }
 }
 
-// Made with Bob
