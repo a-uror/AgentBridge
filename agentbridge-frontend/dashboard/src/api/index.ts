@@ -10,7 +10,7 @@
  */
 
 import type { ChatRequest, ChatResponse } from '../types/chat'
-import type { ToolListResponse, RefreshResponse } from '../types/tool'
+import type { ToolListResponse, RefreshResponse, McpTool, ToolParameter, ParameterLocation } from '../types/tool'
 import type { AuditEntry } from '../types/audit'
 
 // Must match MCP_SERVICE_TOKEN across services. Override with VITE_MCP_SERVICE_TOKEN.
@@ -98,19 +98,13 @@ export async function checkAgentHealth(): Promise<boolean> {
  * @returns tool list with count and last-refreshed timestamp
  */
 export async function fetchTools(): Promise<ToolListResponse> {
-  return apiFetch<ToolListResponse>('/mcp/tools/list', { method: 'POST' })
+  const raw = await apiFetch<Record<string, unknown>>('/mcp/tools/list', { method: 'POST' })
+  return normalizeToolList(raw)
 }
 
-/**
- * Triggers a registry refresh and returns the diff.
- *
- * Calls POST /mcp/refresh. The response includes how many tools were added
- * or removed — this drives the diff-highlight animation in the Tools panel.
- *
- * @returns refresh statistics (added, removed, total)
- */
 export async function refreshTools(): Promise<RefreshResponse> {
-  return apiFetch<RefreshResponse>('/mcp/refresh', { method: 'POST' })
+  const raw = await apiFetch<Record<string, unknown>>('/mcp/refresh', { method: 'POST' })
+  return normalizeRefresh(raw)
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -133,13 +127,14 @@ export async function callMcpTool(
 ): Promise<McpToolCallResult> {
   const resp = await apiFetch<{
     content: Array<{ type: string; text: string }>
-    error: boolean
+    error?: boolean
+    isError?: boolean
   }>('/mcp/tools/call', {
     method: 'POST',
     body: JSON.stringify({ toolName, arguments: args }),
   })
   const text = resp.content?.[0]?.text ?? ''
-  return { text, error: resp.error }
+  return { text, error: Boolean(resp.error ?? resp.isError) }
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -189,3 +184,67 @@ export function openAuditStream(
 
   return source
 }
+
+function asCount(value: unknown): number {
+  if (typeof value === 'number') return value
+  if (Array.isArray(value)) return value.length
+  return 0
+}
+
+function parametersFromSchema(schema: unknown): ToolParameter[] {
+  if (!schema || typeof schema !== 'object') return []
+  const obj = schema as { properties?: Record<string, Record<string, unknown>>; required?: string[] }
+  const properties = obj.properties
+  if (!properties) return []
+  const required = new Set(obj.required ?? [])
+  return Object.entries(properties).map(([name, prop]) => ({
+    name,
+    type: typeof prop?.type === 'string' ? prop.type : 'string',
+    description: typeof prop?.description === 'string' ? prop.description : undefined,
+    required: required.has(name),
+    location: (typeof prop?.location === 'string' ? prop.location : 'QUERY') as ParameterLocation,
+    example: typeof prop?.example === 'string' ? prop.example : undefined,
+  }))
+}
+
+function normalizeTool(raw: Record<string, unknown>): McpTool {
+  const mapping = (raw.endpointMapping ?? {}) as Record<string, unknown>
+  const parameters = Array.isArray(raw.parameters) && raw.parameters.length > 0
+    ? (raw.parameters as ToolParameter[])
+    : parametersFromSchema(raw.inputSchema)
+  return {
+    name: String(raw.name ?? ''),
+    description: String(raw.description ?? ''),
+    httpMethod: String(raw.httpMethod ?? mapping.method ?? ''),
+    path: String(raw.path ?? mapping.path ?? ''),
+    parameters,
+    requiresAuth: raw.requiresAuth !== false,
+    operationId: typeof raw.operationId === 'string' ? raw.operationId : String(raw.name ?? ''),
+    tags: Array.isArray(raw.tags) ? (raw.tags as string[]) : undefined,
+  }
+}
+
+function normalizeToolList(raw: Record<string, unknown>): ToolListResponse {
+  const toolsRaw = Array.isArray(raw.tools) ? raw.tools : []
+  const tools = toolsRaw
+    .filter((t): t is Record<string, unknown> => !!t && typeof t === 'object')
+    .map(normalizeTool)
+  return {
+    tools,
+    count: typeof raw.count === 'number' ? raw.count : tools.length,
+    lastRefreshed: typeof raw.lastRefreshed === 'string' ? raw.lastRefreshed : '',
+  }
+}
+
+function normalizeRefresh(raw: Record<string, unknown>): RefreshResponse {
+  return {
+    status: typeof raw.status === 'string' ? raw.status : 'ok',
+    totalTools: typeof raw.totalTools === 'number'
+      ? raw.totalTools
+      : asCount(raw.total),
+    added: asCount(raw.added),
+    removed: asCount(raw.removed),
+    lastRefreshed: typeof raw.lastRefreshed === 'string' ? raw.lastRefreshed : '',
+  }
+}
+

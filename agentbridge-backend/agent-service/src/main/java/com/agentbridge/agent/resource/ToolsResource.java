@@ -72,7 +72,7 @@ public class ToolsResource {
      * <p>Proxies to {@code POST /mcp/refresh} on the Liberty mcp-server.
      * The diff response drives the green/red highlight animations in the dashboard.
      *
-     * @return 200 with {@code {added[], removed[], updated[], total}} diff, or 503 on failure
+     * @return 200 with {@code {status, added, removed, totalTools, lastRefreshed}} or 503 on failure
      */
     @POST
     @Path("/refresh")

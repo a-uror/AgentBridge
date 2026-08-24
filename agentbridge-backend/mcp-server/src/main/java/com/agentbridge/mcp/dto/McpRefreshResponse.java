@@ -4,28 +4,70 @@ import java.util.List;
 
 public class McpRefreshResponse {
 
-    private List<String> added;
-    private List<String> removed;
-    private List<String> updated;
-    private int total;
+    private String status;
     private String message;
+    private int totalTools;
+    private int added;
+    private int removed;
+    private List<String> addedNames;
+    private List<String> removedNames;
+    private List<String> updated;
+    private String lastRefreshed;
 
-    // Getters and Setters
+    public String getStatus() {
+        return status;
+    }
 
-    public List<String> getAdded() {
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    public String getMessage() {
+        return message;
+    }
+
+    public void setMessage(String message) {
+        this.message = message;
+    }
+
+    public int getTotalTools() {
+        return totalTools;
+    }
+
+    public void setTotalTools(int totalTools) {
+        this.totalTools = totalTools;
+    }
+
+    public int getAdded() {
         return added;
     }
 
-    public void setAdded(List<String> added) {
+    public void setAdded(int added) {
         this.added = added;
     }
 
-    public List<String> getRemoved() {
+    public int getRemoved() {
         return removed;
     }
 
-    public void setRemoved(List<String> removed) {
+    public void setRemoved(int removed) {
         this.removed = removed;
+    }
+
+    public List<String> getAddedNames() {
+        return addedNames;
+    }
+
+    public void setAddedNames(List<String> addedNames) {
+        this.addedNames = addedNames;
+    }
+
+    public List<String> getRemovedNames() {
+        return removedNames;
+    }
+
+    public void setRemovedNames(List<String> removedNames) {
+        this.removedNames = removedNames;
     }
 
     public List<String> getUpdated() {
@@ -36,20 +78,11 @@ public class McpRefreshResponse {
         this.updated = updated;
     }
 
-    public int getTotal() {
-        return total;
+    public String getLastRefreshed() {
+        return lastRefreshed;
     }
 
-    public void setTotal(int total) {
-        this.total = total;
-    }
-
-    public String getMessage() {
-        return message;
-    }
-
-    public void setMessage(String message) {
-        this.message = message;
+    public void setLastRefreshed(String lastRefreshed) {
+        this.lastRefreshed = lastRefreshed;
     }
 }
-

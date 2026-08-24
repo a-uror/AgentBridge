@@ -79,13 +79,16 @@ public class McpRefreshResource {
         toolRegistry.clear();
         toolRegistry.registerAll(newTools);
 
-        // Build response
         McpRefreshResponse refreshResponse = new McpRefreshResponse();
-        refreshResponse.setAdded(diff.getAdded());
-        refreshResponse.setRemoved(diff.getRemoved());
-        refreshResponse.setUpdated(diff.getUpdated());
-        refreshResponse.setTotal(diff.getTotal());
+        refreshResponse.setStatus("ok");
         refreshResponse.setMessage("Tools refreshed successfully");
+        refreshResponse.setAdded(diff.getAdded() != null ? diff.getAdded().size() : 0);
+        refreshResponse.setRemoved(diff.getRemoved() != null ? diff.getRemoved().size() : 0);
+        refreshResponse.setAddedNames(diff.getAdded());
+        refreshResponse.setRemovedNames(diff.getRemoved());
+        refreshResponse.setUpdated(diff.getUpdated());
+        refreshResponse.setTotalTools(diff.getTotal());
+        refreshResponse.setLastRefreshed(toolRegistry.getLastRefreshed().toString());
 
         return refreshResponse;
     }

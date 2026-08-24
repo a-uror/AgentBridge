@@ -4,6 +4,7 @@ import com.agentbridge.scanner.model.ToolDefinition;
 
 import jakarta.enterprise.context.ApplicationScoped;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
@@ -12,15 +13,18 @@ import java.util.concurrent.ConcurrentHashMap;
 public class ToolRegistry {
 
     private final ConcurrentHashMap<String, ToolDefinition> tools = new ConcurrentHashMap<>();
+    private volatile Instant lastRefreshed = Instant.EPOCH;
 
     public void register(ToolDefinition tool) {
         tools.put(tool.getName(), tool);
+        lastRefreshed = Instant.now();
     }
 
     public void registerAll(List<ToolDefinition> toolList) {
         for (ToolDefinition tool : toolList) {
-            register(tool);
+            tools.put(tool.getName(), tool);
         }
+        lastRefreshed = Instant.now();
     }
 
     public ToolDefinition get(String name) {
@@ -41,6 +45,10 @@ public class ToolRegistry {
 
     public int size() {
         return tools.size();
+    }
+
+    public Instant getLastRefreshed() {
+        return lastRefreshed;
     }
 }
 
