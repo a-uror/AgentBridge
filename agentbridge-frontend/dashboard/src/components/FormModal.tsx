@@ -92,6 +92,14 @@ const FORM_CONFIGS: Record<string, FormConfig> = {
     submitLabel: 'Fetch Orders',
     fields: [],
   },
+  listOrdersByStatus: {
+    title: 'List Orders by Status',
+    subtitle: 'Filter orders by lifecycle status',
+    submitLabel: 'Fetch Orders',
+    fields: [
+      { name: 'status', label: 'Status', type: 'text', placeholder: 'NEW, PROCESSING, SHIPPED, or CANCELLED', required: true },
+    ],
+  },
   listCustomers: {
     title: 'List All Customers',
     subtitle: 'Retrieve every customer in the system',

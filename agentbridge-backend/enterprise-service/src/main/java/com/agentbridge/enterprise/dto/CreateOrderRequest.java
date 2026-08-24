@@ -4,9 +4,7 @@ import io.quarkus.runtime.annotations.RegisterForReflection;
 
 import java.math.BigDecimal;
 
-// Validation is enforced by agent-service McpToolService.createOrder() before
-// the request reaches this DTO, so jakarta.validation annotations were removed
-// to keep this module self-contained on Quarkus 3.9.5.
+// Bean Validation is deferred (Phase 4). This module stays self-contained on Quarkus 3.9.5.
 @RegisterForReflection
 public class CreateOrderRequest {
 

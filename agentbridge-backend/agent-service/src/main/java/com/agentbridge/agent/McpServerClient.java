@@ -1,10 +1,12 @@
 package com.agentbridge.agent;
 
+import com.agentbridge.agent.filter.McpCallerFilter;
+import com.agentbridge.agent.model.McpToolsListPayload;
 import com.agentbridge.agent.model.ToolCallRequest;
 import com.agentbridge.agent.model.ToolCallResponse;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
-import jakarta.ws.rs.core.Response;
+import org.eclipse.microprofile.rest.client.annotation.RegisterProvider;
 import org.eclipse.microprofile.rest.client.inject.RegisterRestClient;
 
 import java.util.Map;
@@ -20,7 +22,7 @@ import java.util.Map;
  * {@code MCP_SERVICE_TOKEN} environment variable via a Quarkus ClientRequestFilter
  * (configured in application.properties with quarkus.rest-client headers).
  *
- * <p>Usage in {@link McpToolService}:
+ * <p>Usage:
  * <pre>{@code
  * @Inject
  * @RestClient
@@ -30,6 +32,7 @@ import java.util.Map;
  * }</pre>
  */
 @RegisterRestClient(configKey = "mcp-server-client")
+@RegisterProvider(McpCallerFilter.class)
 @Path("/mcp")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
@@ -42,7 +45,7 @@ public interface McpServerClient {
      */
     @POST
     @Path("/tools/list")
-    Response listTools();
+    McpToolsListPayload listTools();
 
     /**
      * Calls {@code POST /mcp/tools/call} on the mcp-server.

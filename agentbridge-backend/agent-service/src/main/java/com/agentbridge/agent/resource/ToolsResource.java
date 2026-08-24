@@ -1,6 +1,7 @@
 package com.agentbridge.agent.resource;
 
 import com.agentbridge.agent.McpServerClient;
+import com.agentbridge.agent.tools.McpToolCatalog;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
@@ -39,6 +40,9 @@ public class ToolsResource {
     @RestClient
     McpServerClient mcpServerClient;
 
+    @Inject
+    McpToolCatalog mcpToolCatalog;
+
     /**
      * Returns the current list of registered MCP tool definitions.
      *
@@ -56,7 +60,7 @@ public class ToolsResource {
     public Response getTools() {
         log.debug("GET /api/tools → proxying to mcp-server /mcp/tools/list");
         try {
-            return mcpServerClient.listTools();
+            return Response.ok(mcpServerClient.listTools()).build();
         } catch (Exception e) {
             log.error("Failed to fetch tools from mcp-server: {}", e.getMessage());
             return Response.status(503)
@@ -84,7 +88,7 @@ public class ToolsResource {
     public Response refresh() {
         log.info("POST /api/refresh → triggering mcp-server scanner refresh");
         try {
-            Map<String, Object> result = mcpServerClient.refresh();
+            Map<String, Object> result = mcpToolCatalog.refreshRegistry();
             return Response.ok(result).build();
         } catch (Exception e) {
             log.error("Failed to trigger mcp-server refresh: {}", e.getMessage());

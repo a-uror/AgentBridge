@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { useAuditStream } from '../hooks/useAuditStream'
-import type { AuditEntry } from '../types/audit'
+import { auditCaller, type AuditCaller } from '../types/audit'
 
 /**
  * Audit Panel – rightmost column of the 3-column dashboard layout.
@@ -159,10 +159,8 @@ export function AuditPanel() {
           const hasValidationErrors = entry.validationErrors && entry.validationErrors.length > 0
           const isSuccess = entry.status === 'SUCCESS' || entry.success === true
           const errorDetail = entry.errorMessage ?? entry.detail
-          const callerLabel = entry.callerSubject ?? entry.caller
+          const caller = auditCaller(entry)
           const durationLabel = entry.executionTimeMs ?? entry.durationMs
-          // "form" = called from dashboard form; "agent" = called via AI chat
-          const isFormCall = !callerLabel || callerLabel === 'unknown'
 
           return (
             <div
@@ -173,22 +171,8 @@ export function AuditPanel() {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.375rem', flexWrap: 'wrap' }}>
                   <span className="audit-tool-name">{entry.toolName}</span>
-                  {/* Source badge */}
-                  <span
-                    style={{
-                      fontSize: '0.6rem',
-                      fontWeight: 600,
-                      padding: '0.1rem 0.35rem',
-                      borderRadius: '8px',
-                      background: isFormCall
-                        ? 'rgba(241,194,27,0.15)'
-                        : 'rgba(15,98,254,0.15)',
-                      color: isFormCall ? 'var(--accent-yellow)' : 'var(--accent-blue)',
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.05em',
-                    }}
-                  >
-                    {isFormCall ? 'form' : 'agent'}
+                  <span className={`badge ${callerBadgeClass(caller)}`} style={{ fontSize: '0.6rem', textTransform: 'uppercase' }}>
+                    {caller}
                   </span>
                   {/* Error type badge */}
                   {!isSuccess && entry.status && entry.status !== 'SUCCESS' && (
@@ -294,5 +278,11 @@ export function AuditPanel() {
       </div>
     </div>
   )
+}
+
+function callerBadgeClass(caller: AuditCaller): string {
+  if (caller === 'agent') return 'badge-blue'
+  if (caller === 'form') return 'badge-yellow'
+  return 'badge-gray'
 }
 

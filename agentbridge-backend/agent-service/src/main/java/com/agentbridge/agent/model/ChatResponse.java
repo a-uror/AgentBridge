@@ -43,10 +43,17 @@ public class ChatResponse {
     // ──────────────────────────────────────────────────────────────────────────
 
     public static ChatResponse of(String reply, long processingTimeMs) {
+        return of(reply, processingTimeMs, List.of());
+    }
+
+    public static ChatResponse of(String reply, long processingTimeMs, List<String> toolCallsMade) {
         ChatResponse r = new ChatResponse();
         r.reply = reply;
         r.processingTimeMs = processingTimeMs;
         r.timestamp = Instant.now();
+        if (toolCallsMade != null && !toolCallsMade.isEmpty()) {
+            r.toolCallsMade = new ArrayList<>(toolCallsMade);
+        }
         return r;
     }
 

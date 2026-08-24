@@ -40,6 +40,9 @@ public class ChatResource {
     @Inject
     AgentBridgeAssistant assistant;
 
+    @Inject
+    ToolCallRecorder toolCallRecorder;
+
     @ConfigProperty(name = "quarkus.langchain4j.ollama.base-url", defaultValue = "http://localhost:11434")
     String ollamaBaseUrl;
 
@@ -69,22 +72,26 @@ public class ChatResource {
                 sessionId, chatRequest.getMessage());
 
         long start = System.currentTimeMillis();
+        toolCallRecorder.begin();
         try {
             String reply = assistant.chat(sessionId, chatRequest.getMessage());
             long elapsed = System.currentTimeMillis() - start;
 
-            log.info("Chat reply generated in {}ms", elapsed);
+            log.info("Chat reply generated in {}ms tools={}", elapsed, toolCallRecorder.snapshot());
 
-            ChatResponse response = ChatResponse.of(reply, elapsed);
+            ChatResponse response = ChatResponse.of(reply, elapsed, toolCallRecorder.snapshot());
             return Response.ok(response).build();
 
         } catch (Exception e) {
             log.error("Agent processing failed: {}", e.getMessage(), e);
             ChatResponse errorResponse = ChatResponse.of(
                     "I encountered a problem: " + (e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName()),
-                    System.currentTimeMillis() - start);
+                    System.currentTimeMillis() - start,
+                    toolCallRecorder.snapshot());
             // Phase 0 keeps 200 for FE compat; Phase 4 will switch to 5xx.
             return Response.ok(errorResponse).build();
+        } finally {
+            toolCallRecorder.end();
         }
     }
 

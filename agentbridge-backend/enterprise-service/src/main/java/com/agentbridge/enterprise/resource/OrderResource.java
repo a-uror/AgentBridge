@@ -21,6 +21,8 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 @Path("/orders")
 @Produces(MediaType.APPLICATION_JSON)
@@ -33,6 +35,31 @@ public class OrderResource {
     @Operation(operationId = "listOrders", summary = "List all orders", description = "Use this endpoint to retrieve all orders")
     public List<Order> listOrders() {
         return Order.listAll();
+    }
+
+    @GET
+    @Path("/status/{status}")
+    @Operation(
+            operationId = "listOrdersByStatus",
+            summary = "List orders filtered by lifecycle status",
+            description = "Returns orders matching the given status. Valid values: NEW, PROCESSING, SHIPPED, CANCELLED."
+    )
+    public Response listOrdersByStatus(@PathParam("status") String status) {
+        if (status == null || status.isBlank()) {
+            return Response.status(Response.Status.BAD_REQUEST)
+                    .entity(Map.of("error", "status is required. Use NEW, PROCESSING, SHIPPED, or CANCELLED."))
+                    .build();
+        }
+        OrderStatus parsed;
+        try {
+            parsed = OrderStatus.valueOf(status.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            return Response.status(Response.Status.BAD_REQUEST)
+                    .entity(Map.of("error", "Invalid status '" + status
+                            + "'. Use NEW, PROCESSING, SHIPPED, or CANCELLED."))
+                    .build();
+        }
+        return Response.ok(Order.list("status", parsed)).build();
     }
 
     @GET

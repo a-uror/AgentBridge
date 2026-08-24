@@ -678,6 +678,7 @@ code, pre, .mono {
 .badge-green  { background: rgba(36, 161, 72, 0.15); color: var(--accent-green); }
 .badge-red    { background: rgba(218, 30, 40, 0.15); color: var(--accent-red); }
 .badge-yellow { background: rgba(241, 194, 27, 0.15); color: var(--accent-yellow); }
+.badge-gray   { background: rgba(82, 82, 82, 0.15); color: var(--text-secondary); }
 
 .text-secondary { color: var(--text-secondary); }
 .text-mono { font-family: var(--font-mono); }

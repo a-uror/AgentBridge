@@ -1,5 +1,6 @@
 package com.agentbridge.mcp.resource;
 
+import com.agentbridge.mcp.audit.CallerIdentity;
 import com.agentbridge.mcp.dto.McpToolCallRequest;
 import com.agentbridge.mcp.dto.McpToolCallResponse;
 import com.agentbridge.mcp.executor.McpToolExecutor;
@@ -31,15 +32,12 @@ public class McpToolsCallResource {
             @HeaderParam("X-Caller") String caller,
             @HeaderParam("X-Request-ID") String requestId) {
         
-        if (caller == null) {
-            caller = "unknown";
-        }
-        
-        if (requestId == null) {
-            requestId = UUID.randomUUID().toString();
-        }
-        
-        return toolExecutor.execute(request, caller, requestId);
+        String resolvedCaller = CallerIdentity.normalize(caller);
+        String resolvedRequestId = (requestId == null || requestId.isBlank())
+                ? UUID.randomUUID().toString()
+                : requestId;
+
+        return toolExecutor.execute(request, resolvedCaller, resolvedRequestId);
     }
 }
 

@@ -29,14 +29,15 @@ const MCP_TOKEN = import.meta.env.VITE_MCP_SERVICE_TOKEN || 'dev-service-token'
  */
 async function apiFetch<T>(url: string, options: RequestInit = {}): Promise<T> {
   const isMcp = url.startsWith('/mcp')
+  const { headers: optionHeaders, ...rest } = options
   const response = await fetch(url, {
+    ...rest,
     headers: {
       'Content-Type': 'application/json',
       Accept: 'application/json',
       ...(isMcp ? { Authorization: `Bearer ${MCP_TOKEN}` } : {}),
-      ...options.headers,
+      ...optionHeaders,
     },
-    ...options,
   })
 
   if (!response.ok) {
@@ -131,6 +132,7 @@ export async function callMcpTool(
     isError?: boolean
   }>('/mcp/tools/call', {
     method: 'POST',
+    headers: { 'X-Caller': 'form' },
     body: JSON.stringify({ toolName, arguments: args }),
   })
   const text = resp.content?.[0]?.text ?? ''
@@ -166,8 +168,13 @@ export async function fetchAuditSnapshot(): Promise<AuditEntry[]> {
 export function openAuditStream(
   onEntry: (entry: AuditEntry) => void,
   onError?: (error: Event) => void,
+  onOpen?: () => void,
 ): EventSource {
   const source = new EventSource('/mcp/audit/stream')
+
+  source.addEventListener('open', () => {
+    onOpen?.()
+  })
 
   source.addEventListener('audit', (event: MessageEvent) => {
     try {
