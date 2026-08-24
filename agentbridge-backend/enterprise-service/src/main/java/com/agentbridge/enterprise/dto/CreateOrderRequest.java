@@ -2,18 +2,28 @@ package com.agentbridge.enterprise.dto;
 
 import io.quarkus.runtime.annotations.RegisterForReflection;
 
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+
 import java.math.BigDecimal;
 
-// Bean Validation is deferred (Phase 4). This module stays self-contained on Quarkus 3.9.5.
 @RegisterForReflection
 public class CreateOrderRequest {
 
+    @NotBlank(message = "customerName is required")
     private String customerName;
 
+    @NotBlank(message = "item is required")
     private String item;
 
+    @NotNull(message = "quantity is required")
+    @Min(value = 1, message = "quantity must be at least 1")
     private Integer quantity;
 
+    @NotNull(message = "price is required")
+    @DecimalMin(value = "0.0", inclusive = true, message = "price must be >= 0")
     private BigDecimal price;
 
     // Getters and Setters
@@ -50,4 +60,3 @@ public class CreateOrderRequest {
         this.price = price;
     }
 }
-

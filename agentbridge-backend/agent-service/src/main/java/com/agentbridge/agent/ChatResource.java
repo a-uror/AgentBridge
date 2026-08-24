@@ -62,7 +62,7 @@ public class ChatResource {
     )
     @APIResponse(responseCode = "200", description = "Agent reply")
     @APIResponse(responseCode = "400", description = "Validation error in request")
-    @APIResponse(responseCode = "500", description = "Agent processing failed")
+    @APIResponse(responseCode = "502", description = "Agent / LLM / tool processing failed")
     public Response chat(@Valid ChatRequest chatRequest) {
         String sessionId = chatRequest.getSessionId() != null
                 ? chatRequest.getSessionId()
@@ -84,12 +84,13 @@ public class ChatResource {
 
         } catch (Exception e) {
             log.error("Agent processing failed: {}", e.getMessage(), e);
-            ChatResponse errorResponse = ChatResponse.of(
-                    "I encountered a problem: " + (e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName()),
+            String detail = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+            ChatResponse errorResponse = ChatResponse.error(
+                    "I encountered a problem: " + detail,
                     System.currentTimeMillis() - start,
                     toolCallRecorder.snapshot());
-            // Phase 0 keeps 200 for FE compat; Phase 4 will switch to 5xx.
-            return Response.ok(errorResponse).build();
+            // 502 so the dashboard treats this as a failed turn (Retry), not a normal reply.
+            return Response.status(Response.Status.BAD_GATEWAY).entity(errorResponse).build();
         } finally {
             toolCallRecorder.end();
         }

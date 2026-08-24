@@ -18,6 +18,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Unit tests for the ChatAuditFilter.
@@ -99,6 +101,30 @@ class ChatAuditFilterTest {
 
         // Verify - no properties should be set
         verify(requestContext, never()).setProperty(anyString(), any());
+    }
+
+    @Test
+    void shouldAuditMatchesSlashlessQuarkusPath() {
+        when(requestContext.getMethod()).thenReturn("POST");
+        when(requestContext.getUriInfo()).thenReturn(uriInfo);
+        when(uriInfo.getPath()).thenReturn("api/chat");
+        assertTrue(filter.shouldAudit(requestContext));
+    }
+
+    @Test
+    void shouldAuditMatchesChatOnlyPath() {
+        when(requestContext.getMethod()).thenReturn("POST");
+        when(requestContext.getUriInfo()).thenReturn(uriInfo);
+        when(uriInfo.getPath()).thenReturn("chat");
+        assertTrue(filter.shouldAudit(requestContext));
+    }
+
+    @Test
+    void shouldAuditRejectsGetChat() {
+        when(requestContext.getMethod()).thenReturn("GET");
+        when(requestContext.getUriInfo()).thenReturn(uriInfo);
+        when(uriInfo.getPath()).thenReturn("/api/chat");
+        assertFalse(filter.shouldAudit(requestContext));
     }
 
     /**

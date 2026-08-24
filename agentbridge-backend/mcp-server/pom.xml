@@ -11,7 +11,7 @@
     <packaging>war</packaging>
 
     <name>AgentBridge MCP Server</name>
-    <description>OpenLiberty MCP gateway — JWT, rate limiting, SSRF guard, audit</description>
+    <description>OpenLiberty MCP gateway — Bearer shared-secret auth, rate limiting, SSRF guard, audit</description>
 
     <properties>
         <java.version>21</java.version>
@@ -74,6 +74,13 @@
             <groupId>org.mockito</groupId>
             <artifactId>mockito-junit-jupiter</artifactId>
             <version>5.11.0</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- Provides jakarta.ws.rs.ext.RuntimeDelegate for unit tests that build Response -->
+        <dependency>
+            <groupId>org.glassfish.jersey.core</groupId>
+            <artifactId>jersey-common</artifactId>
+            <version>3.1.6</version>
             <scope>test</scope>
         </dependency>
     </dependencies>

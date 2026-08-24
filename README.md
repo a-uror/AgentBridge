@@ -23,7 +23,7 @@ Users interact through a three-panel React dashboard: chat in plain English, man
                     │   :8081             │  │     :9080            │
                     │   Quarkus +         │  │  IBM Liberty +       │
                     │   LangChain4j +     │──│  MicroProfile        │
-                    │   Ollama (llama3.1) │  │  JWT · Rate Limit    │
+                    │   Ollama (llama3.1) │  │  Bearer · Rate Limit │
                     └─────────────────────┘  │  Idempotency · Audit │
                                              │  PII Redaction       │
                                              └──────────┬───────────┘
@@ -38,13 +38,15 @@ Users interact through a three-panel React dashboard: chat in plain English, man
                                           └─────────────────────────┘
 ```
 
+> **Auth note:** MCP and enterprise use the same shared secret (`MCP_SERVICE_TOKEN`). Agent/dashboard send `Authorization: Bearer …`; MCP forwards `X-Service-Token` to enterprise. This is intentional **dev shared-secret auth**, not JWT verification.
+
 ### Modules
 
 | Module | Port | Stack | Purpose |
 |--------|------|-------|---------|
 | `enterprise-service` | 8090 | Quarkus 3.9 · Panache · H2 | Orders & Customers CRUD REST API |
 | `scanner` | — | Java library | Parses OpenAPI specs → `ToolDefinition` objects |
-| `mcp-server` | 9080 | IBM Liberty · MicroProfile 6.1 | MCP protocol: JWT auth, rate-limiting, idempotency, PII-redacted audit SSE |
+| `mcp-server` | 9080 | IBM Liberty · MicroProfile 6.1 | MCP protocol: Bearer shared-secret auth, rate-limiting, idempotency, PII-redacted audit SSE |
 | `agent-service` | 8081 | Quarkus 3 · LangChain4j 0.26 · Ollama | Natural-language AI agent |
 | `dashboard` | 5173 | React 18 · Vite 5 · TypeScript 5 | 3-column dashboard: Tools / Chat / Audit |
 
@@ -173,7 +175,7 @@ Displays all registered MCP tools. Each card has a **Form** button that opens a 
 |----------|----------|---------|-------------|
 | `OLLAMA_BASE_URL` | No | `http://localhost:11434` | Ollama server URL |
 | `OLLAMA_CHAT_MODEL` | No | `llama3.1` | Ollama chat model name |
-| `MCP_SERVICE_TOKEN` | Yes (prod) | `dev-service-token` | Shared secret for service-to-service auth |
+| `MCP_SERVICE_TOKEN` | Yes (prod) | `dev-service-token` | Shared secret (Bearer on MCP; `X-Service-Token` on enterprise). Set `VITE_MCP_SERVICE_TOKEN` to the same value for the dashboard. |
 | `MCP_SERVER_URL` | No | `http://localhost:9080` | MCP server base URL (read by agent-service) |
 | `DASHBOARD_ORIGINS` | No | `http://localhost:5173` | CORS origins for agent-service |
 
@@ -181,15 +183,25 @@ Displays all registered MCP tools. Each card has a **Form** button that opens a 
 
 ## Security
 
+Dev shared-secret auth (not JWT). Use the same `MCP_SERVICE_TOKEN` everywhere.
+
 | Layer | Mechanism |
 |-------|-----------|
-| Dashboard → MCP | `Authorization: Bearer <token>` |
+| Dashboard → MCP | `Authorization: Bearer <MCP_SERVICE_TOKEN>` (or `VITE_MCP_SERVICE_TOKEN`) |
 | Agent → MCP | `Authorization: Bearer <MCP_SERVICE_TOKEN>` |
 | MCP → Enterprise | `X-Service-Token: <MCP_SERVICE_TOKEN>` |
 | URL allowlisting | `BackendGuard` rejects any URL outside the configured allowlist |
 | SSRF protection | `SsrfGuard` blocks private/loopback IPs on all outbound calls |
 | Rate limiting | 100 requests/minute per caller — HTTP 429 when exceeded |
 | PII redaction | Emails and phone numbers masked in all audit log entries |
+
+---
+
+## Dashboard notes
+
+- **New chat** mints a fresh session ID (agent memory) and clears the UI transcript for that session. History is stored per session in `localStorage` (`agentbridge-chat-history:<uuid>`); the session ID lives in `sessionStorage`.
+- Tool forms are built from the live MCP tool schema; cancel/delete tools ask for confirmation before calling.
+- Header health pill polls `GET /api/health` (UP / DEGRADED / DOWN + model id).
 
 ---
 

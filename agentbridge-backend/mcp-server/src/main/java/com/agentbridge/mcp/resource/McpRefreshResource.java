@@ -75,9 +75,8 @@ public class McpRefreshResource {
         // Calculate diff
         ToolDiff diff = toolDiffCalculator.calculate(previousNames, newToolNames);
 
-        // Clear registry and register all new tools
-        toolRegistry.clear();
-        toolRegistry.registerAll(newTools);
+        // Atomic swap — never expose an empty registry to concurrent list/call
+        toolRegistry.replaceAll(newTools);
 
         McpRefreshResponse refreshResponse = new McpRefreshResponse();
         refreshResponse.setStatus("ok");

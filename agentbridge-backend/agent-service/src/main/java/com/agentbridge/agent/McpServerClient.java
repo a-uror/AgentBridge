@@ -18,9 +18,9 @@ import java.util.Map;
  * configured in {@code application.properties} via
  * {@code quarkus.rest-client."com.agentbridge.agent.McpServerClient".url}.
  *
- * <p>The client automatically injects the service-to-service JWT from the
- * {@code MCP_SERVICE_TOKEN} environment variable via a Quarkus ClientRequestFilter
- * (configured in application.properties with quarkus.rest-client headers).
+ * <p>The client automatically injects the shared service token from the
+ * {@code MCP_SERVICE_TOKEN} environment variable via Quarkus REST client headers
+ * ({@code Authorization: Bearer …}). MCP verifies equality against the same secret.
  *
  * <p>Usage:
  * <pre>{@code

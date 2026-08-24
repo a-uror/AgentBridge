@@ -1,15 +1,32 @@
 package com.agentbridge.mcp.security;
 
 import jakarta.annotation.Priority;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 import jakarta.ws.rs.Priorities;
 import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.container.ContainerRequestFilter;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.ext.Provider;
 
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+
+/**
+ * Dev-style shared-secret auth for MCP HTTP endpoints.
+ *
+ * <p>Clients must send {@code Authorization: Bearer <token>} where the token equals
+ * {@code agentbridge.service.token} ({@code MCP_SERVICE_TOKEN}). This mirrors
+ * enterprise-service's {@code X-Service-Token} check — it is <strong>not</strong> JWT
+ * verification. Real JWT (issuer / signature / expiry) is a later productization step.
+ */
 @Provider
 @Priority(Priorities.AUTHENTICATION)
-public class JwtAuthFilter implements ContainerRequestFilter {
+@ApplicationScoped
+public class BearerTokenAuthFilter implements ContainerRequestFilter {
+
+    @Inject
+    @ConfigProperty(name = "agentbridge.service.token", defaultValue = "dev-service-token")
+    String serviceToken;
 
     @Override
     public void filter(ContainerRequestContext requestContext) {
@@ -26,7 +43,6 @@ public class JwtAuthFilter implements ContainerRequestFilter {
         }
 
         String authHeader = requestContext.getHeaderString("Authorization");
-
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             requestContext.abortWith(
                 Response.status(Response.Status.UNAUTHORIZED)
@@ -35,19 +51,14 @@ public class JwtAuthFilter implements ContainerRequestFilter {
             );
             return;
         }
-        
-        String token = authHeader.substring(7);
-        
-        if (token.isBlank()) {
+
+        String token = authHeader.substring("Bearer ".length()).trim();
+        if (token.isEmpty() || !token.equals(serviceToken)) {
             requestContext.abortWith(
                 Response.status(Response.Status.UNAUTHORIZED)
-                    .entity("Missing or invalid Authorization header")
+                    .entity("Invalid bearer token")
                     .build()
             );
-            return;
         }
-        
-        // Full JWT verification is handled by Liberty mpJwt feature via server.xml
     }
 }
-

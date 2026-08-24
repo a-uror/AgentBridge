@@ -12,7 +12,8 @@ import java.util.concurrent.ConcurrentHashMap;
 @ApplicationScoped
 public class ToolRegistry {
 
-    private final ConcurrentHashMap<String, ToolDefinition> tools = new ConcurrentHashMap<>();
+    /** Volatile so refresh can swap the whole map without exposing an empty registry. */
+    private volatile ConcurrentHashMap<String, ToolDefinition> tools = new ConcurrentHashMap<>();
     private volatile Instant lastRefreshed = Instant.EPOCH;
 
     public void register(ToolDefinition tool) {
@@ -24,6 +25,21 @@ public class ToolRegistry {
         for (ToolDefinition tool : toolList) {
             tools.put(tool.getName(), tool);
         }
+        lastRefreshed = Instant.now();
+    }
+
+    /**
+     * Atomically replaces the entire catalog. Callers never observe an empty map
+     * between clear and re-register (unlike {@code clear()} + {@code registerAll()}).
+     */
+    public void replaceAll(List<ToolDefinition> toolList) {
+        ConcurrentHashMap<String, ToolDefinition> next = new ConcurrentHashMap<>();
+        if (toolList != null) {
+            for (ToolDefinition tool : toolList) {
+                next.put(tool.getName(), tool);
+            }
+        }
+        tools = next;
         lastRefreshed = Instant.now();
     }
 
@@ -40,7 +56,7 @@ public class ToolRegistry {
     }
 
     public void clear() {
-        tools.clear();
+        tools = new ConcurrentHashMap<>();
     }
 
     public int size() {
@@ -51,4 +67,3 @@ public class ToolRegistry {
         return lastRefreshed;
     }
 }
-

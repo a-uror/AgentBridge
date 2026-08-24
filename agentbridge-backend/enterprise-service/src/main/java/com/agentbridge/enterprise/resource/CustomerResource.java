@@ -1,14 +1,15 @@
 package com.agentbridge.enterprise.resource;
 
+import com.agentbridge.enterprise.dto.CreateCustomerRequest;
 import com.agentbridge.enterprise.entity.Customer;
 import com.agentbridge.enterprise.entity.Order;
 
 import org.eclipse.microprofile.openapi.annotations.Operation;
-import org.eclipse.microprofile.openapi.annotations.parameters.RequestBody;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
+import jakarta.validation.Valid;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
@@ -49,14 +50,17 @@ public class CustomerResource {
     @POST
     @Transactional
     @Operation(operationId = "createCustomer", summary = "Create a new customer")
-    public Response createCustomer(@RequestBody Customer customer) {
+    public Response createCustomer(@Valid CreateCustomerRequest request) {
         // Check for duplicate email
-        Customer existing = Customer.find("email", customer.getEmail()).firstResult();
+        Customer existing = Customer.find("email", request.getEmail()).firstResult();
         if (existing != null) {
             return Response.status(Response.Status.CONFLICT)
-                .entity("{\"error\":\"Customer with email " + customer.getEmail() + " already exists\"}")
+                .entity("{\"error\":\"Customer with email " + request.getEmail() + " already exists\"}")
                 .build();
         }
+        Customer customer = new Customer();
+        customer.setName(request.getName());
+        customer.setEmail(request.getEmail());
         customer.persist();
         return Response.status(Response.Status.CREATED).entity(customer).build();
     }
@@ -65,7 +69,7 @@ public class CustomerResource {
     @Path("/{id}")
     @Transactional
     @Operation(operationId = "updateCustomer", summary = "Update an existing customer")
-    public Response updateCustomer(@PathParam("id") Long id, @RequestBody Customer updatedCustomer) {
+    public Response updateCustomer(@PathParam("id") Long id, @Valid CreateCustomerRequest updatedCustomer) {
         Customer customer = Customer.findById(id);
         if (customer == null) {
             return Response.status(Response.Status.NOT_FOUND).build();

@@ -38,6 +38,7 @@ public interface AgentBridgeAssistant {
             - Plain English only — no raw JSON, no field-name dumps, no curly braces.
             - Show EVERY record and EVERY field; never truncate with "and X more".
             - Orders: • Order #1001 — Dell Laptop × 5 @ $1,299.00 — Wanjiku Kamau — NEW
+            - Order statuses are ONLY: NEW, PROCESSING, SHIPPED, CANCELLED. "Pending" means NEW. There is no DELIVERED.
             - Customers: • Customer #1 — Wanjiku Kamau — w.kamau@safaricomke.co.ke
             - After creating a customer: mention they can edit it in the Tools panel Update Customer form.
             - After creating an order: mention they can cancel it in chat or via the Cancel Order form.
