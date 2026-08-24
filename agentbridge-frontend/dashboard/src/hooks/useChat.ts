@@ -1,20 +1,19 @@
 /**
  * Hook for managing the chat panel conversation state.
  *
- * Handles:
- * - Conversation history (user + assistant messages)
- * - Sending messages to the agent-service POST /api/chat
- * - Loading state during model inference
- * - Error messages displayed inline
+ * History is keyed by session ID in localStorage so a new tab / Clear
+ * cannot mix UI transcripts with the wrong agent memory window.
  */
 
 import { useState, useCallback, useRef, useEffect } from 'react'
 import { sendChatMessage } from '../api'
 import type { ChatMessage } from '../types/chat'
 
-const STORAGE_KEY = 'agentbridge-chat-history'
+const HISTORY_PREFIX = 'agentbridge-chat-history:'
+/** Legacy global key from before per-session history (migrated away on load). */
+const LEGACY_HISTORY_KEY = 'agentbridge-chat-history'
 
-const WELCOME_MESSAGE: ChatMessage = {
+export const WELCOME_MESSAGE: ChatMessage = {
   role: 'assistant',
   content:
     'Welcome to AgentBridge.\n\n' +
@@ -29,65 +28,99 @@ const WELCOME_MESSAGE: ChatMessage = {
   timestamp: new Date().toISOString(),
 }
 
-function loadHistory(): ChatMessage[] {
+function historyKey(sessionId: string): string {
+  return `${HISTORY_PREFIX}${sessionId}`
+}
+
+function loadHistory(sessionId: string): ChatMessage[] {
   try {
-    const stored = localStorage.getItem(STORAGE_KEY)
+    // Drop the old global transcript so a new tab doesn't inherit another session's UI.
+    localStorage.removeItem(LEGACY_HISTORY_KEY)
+
+    const stored = localStorage.getItem(historyKey(sessionId))
     if (stored) {
       const parsed = JSON.parse(stored) as ChatMessage[]
       if (Array.isArray(parsed) && parsed.length > 0) return parsed
     }
   } catch {
-    // Ignore parse errors — start fresh
+    // Ignore parse / quota errors
   }
-  return [WELCOME_MESSAGE]
+  return [{ ...WELCOME_MESSAGE, timestamp: new Date().toISOString() }]
 }
 
 export interface UseChatResult {
-  /** Full conversation history (user and assistant messages) */
   messages: ChatMessage[]
-  /** True while waiting for the agent-service to respond */
   sending: boolean
-  /** Sends a user message and appends the assistant reply to history */
+  /** Seconds elapsed while the current request is in flight (0 when idle). */
+  elapsedSeconds: number
   send: (userMessage: string) => Promise<void>
-  /** Clears the conversation history (does not reset server-side memory) */
+  retryLast: () => Promise<void>
+  /**
+   * Removes persisted UI history for the current session.
+   * Pair with {@code resetSession()} so agent memory resets and the welcome message reloads.
+   */
   clearHistory: () => void
 }
 
-/**
- * React hook that manages the chat panel conversation.
- *
- * Each call to {@code send()} appends the user message immediately (for
- * optimistic UI), then waits for the agent-service response and appends
- * the assistant reply. Errors are surfaced as "error" role messages so
- * they appear inline in the conversation rather than as toast notifications.
- *
- * @param sessionId per-user session identifier sent to the agent-service
- *                  to associate conversation memory windows
- */
-export function useChat(sessionId = 'default-session'): UseChatResult {
-  const [messages, setMessages] = useState<ChatMessage[]>(loadHistory)
+export function useChat(sessionId: string): UseChatResult {
+  const [messages, setMessages] = useState<ChatMessage[]>(() => loadHistory(sessionId))
   const [sending, setSending] = useState(false)
+  const [elapsedSeconds, setElapsedSeconds] = useState(0)
 
-  // Persist chat history to localStorage on every update
+  const sessionIdRef = useRef(sessionId)
+  sessionIdRef.current = sessionId
+  const sendingRef = useRef(sending)
+  sendingRef.current = sending
+  const lastFailedMessageRef = useRef<string | null>(null)
+  const sendStartedAtRef = useRef<number | null>(null)
+  const skipNextPersistRef = useRef(false)
+
+  // Reload transcript when the session ID changes (Clear / new chat).
   useEffect(() => {
+    skipNextPersistRef.current = true
+    setMessages(loadHistory(sessionId))
+    lastFailedMessageRef.current = null
+    setSending(false)
+    setElapsedSeconds(0)
+  }, [sessionId])
+
+  useEffect(() => {
+    if (skipNextPersistRef.current) {
+      skipNextPersistRef.current = false
+      return
+    }
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(messages))
+      localStorage.setItem(historyKey(sessionId), JSON.stringify(messages))
     } catch {
       // Ignore storage quota errors
     }
-  }, [messages])
+  }, [messages, sessionId])
 
-  // Stable reference prevents stale closure in the send callback
-  const sessionIdRef = useRef(sessionId)
-  sessionIdRef.current = sessionId
+  // Elapsed timer while waiting on the agent / Ollama.
+  useEffect(() => {
+    if (!sending) {
+      setElapsedSeconds(0)
+      sendStartedAtRef.current = null
+      return
+    }
+    sendStartedAtRef.current = Date.now()
+    setElapsedSeconds(0)
+    const id = window.setInterval(() => {
+      const started = sendStartedAtRef.current
+      if (started != null) {
+        setElapsedSeconds(Math.floor((Date.now() - started) / 1000))
+      }
+    }, 1000)
+    return () => window.clearInterval(id)
+  }, [sending])
 
   const send = useCallback(async (userMessage: string) => {
-    if (!userMessage.trim() || sending) return
+    if (!userMessage.trim() || sendingRef.current) return
 
-    // Append user message immediately (optimistic UI)
+    const trimmed = userMessage.trim()
     const userMsg: ChatMessage = {
       role: 'user',
-      content: userMessage.trim(),
+      content: trimmed,
       timestamp: new Date().toISOString(),
     }
     setMessages(prev => [...prev, userMsg])
@@ -95,37 +128,70 @@ export function useChat(sessionId = 'default-session'): UseChatResult {
 
     try {
       const response = await sendChatMessage({
-        message: userMessage.trim(),
+        message: trimmed,
         sessionId: sessionIdRef.current,
       })
 
-      const assistantMsg: ChatMessage = {
+      lastFailedMessageRef.current = null
+      setMessages(prev => [...prev, {
         role: 'assistant',
         content: response.reply,
         timestamp: response.timestamp,
         processingTimeMs: response.processingTimeMs,
         toolCallsMade: response.toolCallsMade,
-      }
-      setMessages(prev => [...prev, assistantMsg])
-
+      }])
     } catch (err) {
-      const errorMsg: ChatMessage = {
+      lastFailedMessageRef.current = trimmed
+      const detail = err instanceof Error
+        ? err.message
+        : 'An unexpected error occurred. Please try again.'
+      setMessages(prev => [...prev, {
         role: 'error',
-        content: err instanceof Error
-          ? `Error: ${err.message}`
-          : 'An unexpected error occurred. Please try again.',
+        content: detail.startsWith('Error:') ? detail : `Error: ${detail}`,
         timestamp: new Date().toISOString(),
-      }
-      setMessages(prev => [...prev, errorMsg])
+        retryMessage: trimmed,
+      }])
     } finally {
       setSending(false)
     }
-  }, [sending])
-
-  const clearHistory = useCallback(() => {
-    localStorage.removeItem(STORAGE_KEY)
-    setMessages([{ ...WELCOME_MESSAGE, timestamp: new Date().toISOString() }])
   }, [])
 
-  return { messages, sending, send, clearHistory }
+  const retryLast = useCallback(async () => {
+    if (sendingRef.current) return
+
+    let messageToRetry = lastFailedMessageRef.current
+    setMessages(prev => {
+      const next = [...prev]
+      while (next.length > 0 && next[next.length - 1].role === 'error') {
+        const err = next.pop()!
+        if (!messageToRetry && err.retryMessage) {
+          messageToRetry = err.retryMessage
+        }
+      }
+      if (
+        messageToRetry
+        && next.length > 0
+        && next[next.length - 1].role === 'user'
+        && next[next.length - 1].content === messageToRetry
+      ) {
+        next.pop()
+      }
+      return next
+    })
+
+    if (!messageToRetry) return
+    await Promise.resolve()
+    await send(messageToRetry)
+  }, [send])
+
+  const clearHistory = useCallback(() => {
+    try {
+      localStorage.removeItem(historyKey(sessionIdRef.current))
+    } catch {
+      // ignore
+    }
+    lastFailedMessageRef.current = null
+  }, [])
+
+  return { messages, sending, elapsedSeconds, send, retryLast, clearHistory }
 }

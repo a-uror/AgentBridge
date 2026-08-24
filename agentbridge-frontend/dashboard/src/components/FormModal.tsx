@@ -1,5 +1,6 @@
 import { useState, useEffect, FormEvent } from 'react'
 import { callMcpTool } from '../api'
+import type { McpTool, ToolParameter } from '../types/tool'
 
 // ── Form field & config types ─────────────────────────────────────────────────
 
@@ -19,110 +20,132 @@ type FormConfig = {
   fields: FieldDef[]
 }
 
-// ── Form configurations for each MCP tool ────────────────────────────────────
-
-const FORM_CONFIGS: Record<string, FormConfig> = {
+/** Optional polish for well-known tools; schema fills any gaps. */
+const FORM_POLISH: Record<string, Partial<FormConfig>> = {
   createOrder: {
     title: 'Create Order',
     subtitle: 'Place a new order in the enterprise system',
     submitLabel: 'Create Order',
-    fields: [
-      { name: 'customerName', label: 'Customer Name', type: 'text',   placeholder: 'e.g. Wanjiku Kamau',          required: true  },
-      { name: 'item',         label: 'Item / Product', type: 'text',   placeholder: 'e.g. Dell Latitude Laptop',   required: true  },
-      { name: 'quantity',     label: 'Quantity',        type: 'number', placeholder: '1',                           required: true  },
-      { name: 'price',        label: 'Unit Price (USD)',type: 'number', placeholder: '999.00',                      required: true  },
-    ],
   },
   createCustomer: {
     title: 'Create Customer',
     subtitle: 'Register a new customer account',
     submitLabel: 'Create Customer',
-    fields: [
-      { name: 'name',  label: 'Full Name',      type: 'text',  placeholder: 'e.g. Jane Mwangi',      required: true },
-      { name: 'email', label: 'Email Address',   type: 'email', placeholder: 'jane@company.com',      required: true },
-    ],
   },
   updateCustomer: {
     title: 'Update Customer',
     subtitle: "Edit an existing customer's name or email",
     submitLabel: 'Save Changes',
-    fields: [
-      { name: 'id',    label: 'Customer ID',    type: 'number', placeholder: '1',                    required: true },
-      { name: 'name',  label: 'Full Name',      type: 'text',   placeholder: 'e.g. Jane Mwangi',     required: true },
-      { name: 'email', label: 'Email Address',  type: 'email',  placeholder: 'jane@company.com',     required: true },
-    ],
   },
   cancelOrder: {
     title: 'Cancel Order',
     subtitle: "Set an order's status to CANCELLED",
     submitLabel: 'Cancel Order',
     danger: true,
-    fields: [
-      { name: 'id', label: 'Order ID', type: 'number', placeholder: '1001', required: true },
-    ],
   },
   getOrder: {
     title: 'Get Order',
     subtitle: 'Look up a single order by its ID',
     submitLabel: 'Fetch Order',
-    fields: [
-      { name: 'id', label: 'Order ID', type: 'number', placeholder: '1001', required: true },
-    ],
   },
   getCustomer: {
     title: 'Get Customer',
     subtitle: 'Look up a single customer by their ID',
     submitLabel: 'Fetch Customer',
-    fields: [
-      { name: 'id', label: 'Customer ID', type: 'number', placeholder: '1', required: true },
-    ],
   },
   deleteCustomer: {
     title: 'Delete Customer',
     subtitle: 'Permanently remove a customer and all their orders',
     submitLabel: 'Delete Customer',
     danger: true,
-    fields: [
-      { name: 'id', label: 'Customer ID', type: 'number', placeholder: '1', required: true },
-    ],
   },
   listOrders: {
     title: 'List All Orders',
     subtitle: 'Retrieve every order in the system',
     submitLabel: 'Fetch Orders',
-    fields: [],
   },
   listOrdersByStatus: {
     title: 'List Orders by Status',
     subtitle: 'Filter orders by lifecycle status',
     submitLabel: 'Fetch Orders',
     fields: [
-      { name: 'status', label: 'Status', type: 'text', placeholder: 'NEW, PROCESSING, SHIPPED, or CANCELLED', required: true },
+      {
+        name: 'status',
+        label: 'Status',
+        type: 'text',
+        placeholder: 'NEW (or pending), PROCESSING, SHIPPED, CANCELLED',
+        required: true,
+      },
     ],
   },
   listCustomers: {
     title: 'List All Customers',
     subtitle: 'Retrieve every customer in the system',
     submitLabel: 'Fetch Customers',
-    fields: [],
   },
 }
 
-export function hasForm(toolName: string): boolean {
-  return toolName in FORM_CONFIGS
+function camelToLabel(key: string): string {
+  return key.replace(/([A-Z])/g, ' $1').replace(/^./, s => s.toUpperCase()).trim()
+}
+
+function fieldTypeFromParam(param: ToolParameter): FieldDef['type'] {
+  const name = param.name.toLowerCase()
+  if (name.includes('email')) return 'email'
+  if (param.type === 'integer' || param.type === 'number') return 'number'
+  return 'text'
+}
+
+function fieldsFromSchema(tool: McpTool): FieldDef[] {
+  return (tool.parameters ?? []).map(param => ({
+    name: param.name,
+    label: camelToLabel(param.name),
+    type: fieldTypeFromParam(param),
+    placeholder: param.example ?? param.description ?? param.name,
+    required: param.required,
+  }))
+}
+
+function isDangerTool(tool: McpTool): boolean {
+  const name = tool.name.toLowerCase()
+  return tool.httpMethod === 'DELETE'
+    || name.startsWith('cancel')
+    || name.startsWith('delete')
+    || name.includes('remove')
+}
+
+/** Build a form config from the live tool schema, with optional polish overrides. */
+export function buildFormConfig(tool: McpTool): FormConfig {
+  const polish = FORM_POLISH[tool.name] ?? {}
+  const schemaFields = fieldsFromSchema(tool)
+  const danger = polish.danger ?? isDangerTool(tool)
+
+  return {
+    title: polish.title ?? camelToLabel(tool.name),
+    subtitle: polish.subtitle ?? (tool.description || `Call ${tool.name}`),
+    submitLabel: polish.submitLabel ?? (danger ? 'Confirm' : 'Run'),
+    danger,
+    fields: (polish.fields && polish.fields.length > 0) ? polish.fields : schemaFields,
+  }
+}
+
+/** Every registered tool can open a form (schema or empty no-arg). */
+export function hasForm(_toolName: string): boolean {
+  return true
 }
 
 // ── Main component ────────────────────────────────────────────────────────────
 
 interface FormModalProps {
-  toolName: string
+  tool: McpTool
   onClose: () => void
 }
 
-export function FormModal({ toolName, onClose }: FormModalProps) {
-  const config = FORM_CONFIGS[toolName]
+export function FormModal({ tool, onClose }: FormModalProps) {
+  const config = buildFormConfig(tool)
   const [values, setValues] = useState<Record<string, string>>({})
   const [submitting, setSubmitting] = useState(false)
+  const [confirming, setConfirming] = useState(false)
   const [result, setResult] = useState<{ text: string; error: boolean } | null>(null)
 
   useEffect(() => {
@@ -133,16 +156,14 @@ export function FormModal({ toolName, onClose }: FormModalProps) {
     return () => document.removeEventListener('keydown', handler)
   }, [onClose])
 
-  if (!config) return null
-
   const handleChange = (name: string, value: string) => {
     setValues(prev => ({ ...prev, [name]: value }))
   }
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault()
+  const runCall = async () => {
     setSubmitting(true)
     setResult(null)
+    setConfirming(false)
 
     const args: Record<string, unknown> = {}
     for (const field of config.fields) {
@@ -151,7 +172,7 @@ export function FormModal({ toolName, onClose }: FormModalProps) {
     }
 
     try {
-      const res = await callMcpTool(toolName, args)
+      const res = await callMcpTool(tool.name, args)
       setResult(res)
     } catch (err) {
       setResult({
@@ -163,16 +184,25 @@ export function FormModal({ toolName, onClose }: FormModalProps) {
     }
   }
 
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault()
+    if (config.danger && !confirming) {
+      setConfirming(true)
+      return
+    }
+    await runCall()
+  }
+
   const handleReset = () => {
     setResult(null)
     setValues({})
+    setConfirming(false)
   }
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal-panel" onClick={e => e.stopPropagation()}>
 
-        {/* ── Header ──────────────────────────────────────────────────── */}
         <div className="modal-header">
           <div>
             <h3 className="modal-title">{config.title}</h3>
@@ -181,11 +211,27 @@ export function FormModal({ toolName, onClose }: FormModalProps) {
           <button className="modal-close" onClick={onClose} title="Close (Esc)">✕</button>
         </div>
 
-        {/* ── Body ────────────────────────────────────────────────────── */}
         <div className="modal-body">
           {result === null ? (
-            <form onSubmit={handleSubmit}>
-              {config.fields.length === 0 ? (
+            <form onSubmit={e => void handleSubmit(e)}>
+              {confirming ? (
+                <div className="form-confirm">
+                  <p className="form-confirm-title">Are you sure?</p>
+                  <p className="form-confirm-body">
+                    This will run <strong>{tool.name}</strong>
+                    {config.fields.some(f => values[f.name]) && (
+                      <>
+                        {' '}with{' '}
+                        {config.fields
+                          .filter(f => values[f.name])
+                          .map(f => `${f.name}=${values[f.name]}`)
+                          .join(', ')}
+                      </>
+                    )}
+                    . This action may not be easily undone.
+                  </p>
+                </div>
+              ) : config.fields.length === 0 ? (
                 <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', marginBottom: '0.5rem' }}>
                   No parameters required. Click the button below to run.
                 </p>
@@ -208,6 +254,7 @@ export function FormModal({ toolName, onClose }: FormModalProps) {
                         min={field.type === 'number' ? 0 : undefined}
                         step={field.type === 'number' ? 'any' : undefined}
                         autoComplete="off"
+                        disabled={confirming}
                       />
                     </div>
                   ))}
@@ -215,21 +262,43 @@ export function FormModal({ toolName, onClose }: FormModalProps) {
               )}
 
               <div className="modal-footer">
-                <button type="button" className="btn btn-ghost" onClick={onClose}>
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className={`btn ${config.danger ? 'btn-danger' : 'btn-primary'}`}
-                  disabled={submitting}
-                >
-                  {submitting ? (
-                    <span style={{ display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
-                      <span className="send-spinner"><span /><span /><span /></span>
-                      Submitting…
-                    </span>
-                  ) : config.submitLabel}
-                </button>
+                {confirming ? (
+                  <>
+                    <button
+                      type="button"
+                      className="btn btn-ghost"
+                      onClick={() => setConfirming(false)}
+                      disabled={submitting}
+                    >
+                      Back
+                    </button>
+                    <button
+                      type="submit"
+                      className="btn btn-danger"
+                      disabled={submitting}
+                    >
+                      {submitting ? 'Submitting…' : `Yes, ${config.submitLabel}`}
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button type="button" className="btn btn-ghost" onClick={onClose}>
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className={`btn ${config.danger ? 'btn-danger' : 'btn-primary'}`}
+                      disabled={submitting}
+                    >
+                      {submitting ? (
+                        <span style={{ display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
+                          <span className="send-spinner"><span /><span /><span /></span>
+                          Submitting…
+                        </span>
+                      ) : config.submitLabel}
+                    </button>
+                  </>
+                )}
               </div>
             </form>
           ) : (
@@ -252,7 +321,6 @@ export function FormModal({ toolName, onClose }: FormModalProps) {
 function ResultDisplay({ text, error }: { text: string; error: boolean }) {
   if (error) {
     let message = text
-    // Try to extract a clean message from the MCP error format
     const match = text.match(/"details"\s*:\s*"([^"]+)"/)
     if (match) message = match[1]
     return (
@@ -315,7 +383,6 @@ const STATUS_COLORS: Record<string, string> = {
   NEW:        '#42be65',
   PROCESSING: '#f1c21b',
   SHIPPED:    '#33b1ff',
-  DELIVERED:  '#24a148',
   CANCELLED:  '#da1e28',
 }
 
@@ -339,10 +406,6 @@ function ObjectCard({ obj, index }: { obj: Record<string, unknown>; index?: numb
       ))}
     </div>
   )
-}
-
-function camelToLabel(key: string): string {
-  return key.replace(/([A-Z])/g, ' $1').replace(/^./, s => s.toUpperCase())
 }
 
 function formatVal(key: string, val: unknown): string {

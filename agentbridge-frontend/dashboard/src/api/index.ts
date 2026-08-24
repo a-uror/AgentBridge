@@ -43,8 +43,15 @@ async function apiFetch<T>(url: string, options: RequestInit = {}): Promise<T> {
   if (!response.ok) {
     let message = `HTTP ${response.status} ${response.statusText}`
     try {
-      const body = await response.json()
-      message = body.error ?? body.message ?? message
+      const body = await response.json() as Record<string, unknown>
+      // Chat failures return a structured ChatResponse with reply + error=true
+      if (typeof body.reply === 'string' && body.reply.trim()) {
+        message = body.reply
+      } else if (typeof body.message === 'string' && body.message.trim()) {
+        message = body.message
+      } else if (typeof body.error === 'string' && body.error.trim()) {
+        message = body.error
+      }
     } catch {
       // ignore JSON parse failure
     }
@@ -74,16 +81,36 @@ export async function sendChatMessage(request: ChatRequest): Promise<ChatRespons
 }
 
 /**
+ * Fetches agent-service health (UP / DEGRADED) including Ollama probe details.
+ */
+export async function fetchAgentHealth(): Promise<AgentHealth | null> {
+  try {
+    return await apiFetch<AgentHealth>('/api/health')
+  } catch {
+    return null
+  }
+}
+
+/**
  * Checks whether the agent-service is up and ready.
  *
  * @returns true if the service is healthy
  */
 export async function checkAgentHealth(): Promise<boolean> {
-  try {
-    const result = await apiFetch<{ status: string }>('/api/health')
-    return result.status === 'UP'
-  } catch {
-    return false
+  const result = await fetchAgentHealth()
+  return result?.status === 'UP'
+}
+
+export interface AgentHealth {
+  status: 'UP' | 'DEGRADED' | string
+  service?: string
+  llmProvider?: string
+  llmModel?: string
+  ollama?: {
+    reachable?: boolean
+    model?: string
+    modelListed?: boolean
+    error?: string
   }
 }
 
