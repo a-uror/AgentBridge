@@ -12,6 +12,7 @@
 import type { ChatRequest, ChatResponse } from '../types/chat'
 import type { ToolListResponse, RefreshResponse, McpTool, ToolParameter, ParameterLocation } from '../types/tool'
 import type { AuditEntry } from '../types/audit'
+import { llmHeaders, loadLlmSettings } from '../lib/llmSettings'
 
 // Must match MCP_SERVICE_TOKEN across services. Override with VITE_MCP_SERVICE_TOKEN.
 const MCP_TOKEN = import.meta.env.VITE_MCP_SERVICE_TOKEN || 'dev-service-token'
@@ -69,19 +70,34 @@ async function apiFetch<T>(url: string, options: RequestInit = {}): Promise<T> {
 
 /**
  * Sends a natural-language message to the AgentBridge assistant.
+ * Attaches the user-provided LLM key from sessionStorage as X-LLM-* headers.
  *
  * @param request the chat request with message and optional sessionId
  * @returns the agent's reply and metadata
  */
 export async function sendChatMessage(request: ChatRequest): Promise<ChatResponse> {
+  const headers = llmHeaders(loadLlmSettings())
+  if (!headers['X-LLM-API-Key']) {
+    throw new Error('Add your LLM API key before chatting.')
+  }
   return apiFetch<ChatResponse>('/api/chat', {
     method: 'POST',
+    headers,
     body: JSON.stringify(request),
   })
 }
 
 /**
- * Fetches agent-service health (UP / DEGRADED) including Ollama probe details.
+ * Clears server-side LangChain4j memory for a chat session (New chat).
+ */
+export async function clearChatSession(sessionId: string): Promise<void> {
+  await apiFetch<void>(`/api/chat/sessions/${encodeURIComponent(sessionId)}`, {
+    method: 'DELETE',
+  })
+}
+
+/**
+ * Fetches agent-service health (process up; LLM key is supplied per chat request).
  */
 export async function fetchAgentHealth(): Promise<AgentHealth | null> {
   try {
@@ -104,14 +120,10 @@ export async function checkAgentHealth(): Promise<boolean> {
 export interface AgentHealth {
   status: 'UP' | 'DEGRADED' | string
   service?: string
+  llmMode?: string
   llmProvider?: string
   llmModel?: string
-  ollama?: {
-    reachable?: boolean
-    model?: string
-    modelListed?: boolean
-    error?: string
-  }
+  llmBaseUrl?: string
 }
 
 // ──────────────────────────────────────────────────────────────────────────────

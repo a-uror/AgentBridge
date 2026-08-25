@@ -2,12 +2,14 @@ import { ToolsPanel } from './components/ToolsPanel'
 import { ChatPanel }  from './components/ChatPanel'
 import { AuditPanel } from './components/AuditPanel'
 import { useHealth } from './hooks/useHealth'
+import { useLlmSettings } from './hooks/useLlmSettings'
 
 /**
  * Root application component – renders the 3-column AgentBridge dashboard.
  */
 function App() {
   const { state, health } = useHealth()
+  const { hasKey } = useLlmSettings()
 
   const pillClass =
     state === 'up' ? 'health-pill health-up'
@@ -21,13 +23,15 @@ function App() {
         : state === 'down' ? 'DOWN'
           : '…'
 
-  const model = health?.llmModel ?? health?.ollama?.model
+  const model = health?.llmModel
   const title = state === 'down'
     ? 'Agent service unreachable'
     : state === 'degraded'
-      ? `Agent up but Ollama unreachable${model ? ` (${model})` : ''}`
+      ? `Agent degraded${model ? ` · ${model}` : ''}`
       : state === 'up'
-        ? `Agent healthy${model ? ` · ${model}` : ''}`
+        ? hasKey
+          ? `Agent healthy · API key set${model ? ` · ${model}` : ''}`
+          : `Agent healthy · add API key to chat${model ? ` · default ${model}` : ''}`
         : 'Checking agent health…'
 
   return (
@@ -41,15 +45,21 @@ function App() {
             <span className="health-dot" aria-hidden="true" />
             {pillLabel}
           </span>
-          {model && state !== 'checking' && (
-            <span className="header-model">{model}</span>
+          {state !== 'checking' && (
+            <span className="header-model">
+              {hasKey ? 'key set' : 'key needed'}
+              {model ? ` · ${model}` : ''}
+            </span>
           )}
         </div>
       </header>
 
       <main className="panels-container">
         <ToolsPanel />
-        <ChatPanel />
+        <ChatPanel
+          defaultModel={health?.llmModel}
+          defaultBaseUrl={health?.llmBaseUrl}
+        />
         <AuditPanel />
       </main>
     </>

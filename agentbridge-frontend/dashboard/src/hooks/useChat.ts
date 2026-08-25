@@ -7,6 +7,7 @@
 
 import { useState, useCallback, useRef, useEffect } from 'react'
 import { sendChatMessage } from '../api'
+import { loadLlmSettings } from '../lib/llmSettings'
 import type { ChatMessage } from '../types/chat'
 
 const HISTORY_PREFIX = 'agentbridge-chat-history:'
@@ -17,7 +18,8 @@ export const WELCOME_MESSAGE: ChatMessage = {
   role: 'assistant',
   content:
     'Welcome to AgentBridge.\n\n' +
-    'Ask in plain English about orders and customers.\n\n' +
+    'Add your OpenAI-compatible API key above the chat box (stored in this tab only).\n\n' +
+    'Then ask in plain English about orders and customers.\n\n' +
     'Examples:\n' +
     '  • "Show me all orders"\n' +
     '  • "Get order 1001"\n' +
@@ -96,7 +98,7 @@ export function useChat(sessionId: string): UseChatResult {
     }
   }, [messages, sessionId])
 
-  // Elapsed timer while waiting on the agent / Ollama.
+  // Elapsed timer while waiting on the agent / LLM.
   useEffect(() => {
     if (!sending) {
       setElapsedSeconds(0)
@@ -127,15 +129,20 @@ export function useChat(sessionId: string): UseChatResult {
     setSending(true)
 
     try {
+      if (!loadLlmSettings()?.apiKey) {
+        throw new Error('Add your LLM API key before chatting.')
+      }
+
       const response = await sendChatMessage({
         message: trimmed,
         sessionId: sessionIdRef.current,
       })
 
       lastFailedMessageRef.current = null
+      const reply = typeof response.reply === 'string' ? response.reply.trim() : ''
       setMessages(prev => [...prev, {
         role: 'assistant',
-        content: response.reply,
+        content: reply || 'The model returned an empty reply. Try rephrasing or switch models.',
         timestamp: response.timestamp,
         processingTimeMs: response.processingTimeMs,
         toolCallsMade: response.toolCallsMade,

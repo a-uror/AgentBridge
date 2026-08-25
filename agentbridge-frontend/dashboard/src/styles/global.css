@@ -381,6 +381,95 @@ code, pre, .mono {
 
 .chat-input:focus { border-color: var(--accent-blue); }
 .chat-input::placeholder { color: var(--text-disabled); }
+.chat-input:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* ── LLM API key banner (chat) ──────────────────────────────────────────── */
+.llm-key-banner {
+  flex-shrink: 0;
+  border-top: 1px solid var(--border);
+  background: var(--bg-elevated);
+  padding: 0.625rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.llm-key-ready {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.llm-key-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.llm-key-status {
+  font-size: 0.8125rem;
+  color: var(--text-primary);
+}
+
+.llm-key-meta {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.llm-key-actions {
+  display: flex;
+  gap: 0.375rem;
+  flex-shrink: 0;
+}
+
+.llm-key-hint {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.llm-key-hint code {
+  font-size: 0.6875rem;
+  color: var(--text-primary);
+}
+
+.llm-key-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.llm-key-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.llm-key-save {
+  flex-shrink: 0;
+}
+
+.llm-key-error {
+  font-size: 0.75rem;
+  color: var(--accent-red);
+}
+
+.llm-key-advanced-toggle {
+  align-self: flex-start;
+  font-size: 0.75rem;
+  padding: 0.2rem 0.5rem;
+}
+
+.llm-key-advanced {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
 
 .quick-prompt-btn {
   display: flex;

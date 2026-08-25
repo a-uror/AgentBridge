@@ -1,6 +1,14 @@
 import { useRef, useEffect, KeyboardEvent } from 'react'
+import { clearChatSession } from '../api'
 import { useChat } from '../hooks/useChat'
 import { useSessionId } from '../hooks/useSessionId'
+import { useLlmSettings } from '../hooks/useLlmSettings'
+import { LlmKeyBanner } from './LlmKeyBanner'
+
+interface ChatPanelProps {
+  defaultModel?: string
+  defaultBaseUrl?: string
+}
 
 /**
  * Chat Panel – centre column of the 3-column dashboard layout.
@@ -8,9 +16,10 @@ import { useSessionId } from '../hooks/useSessionId'
  * Clear starts a new session (new UUID + empty UI history) so agent memory
  * cannot refer to the previous conversation.
  */
-export function ChatPanel() {
+export function ChatPanel({ defaultModel, defaultBaseUrl }: ChatPanelProps) {
   const { sessionId, resetSession } = useSessionId()
   const { messages, sending, elapsedSeconds, send, retryLast, clearHistory } = useChat(sessionId)
+  const { settings, hasKey, save, clear } = useLlmSettings()
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
 
@@ -33,8 +42,12 @@ export function ChatPanel() {
   }
 
   const handleClear = () => {
+    const previousSession = sessionId
     clearHistory()
     resetSession()
+    void clearChatSession(previousSession).catch(() => {
+      // Best-effort: UI already switched to a new session id.
+    })
   }
 
   const lastMessage = messages[messages.length - 1]
@@ -113,20 +126,31 @@ export function ChatPanel() {
         </div>
       </div>
 
+      <LlmKeyBanner
+        settings={settings}
+        hasKey={hasKey}
+        onSave={save}
+        onClear={clear}
+        defaultModel={defaultModel}
+        defaultBaseUrl={defaultBaseUrl}
+      />
+
       <div className="chat-input-area">
         <textarea
           ref={inputRef}
           className="chat-input"
-          placeholder="Enter a message… (Shift+Enter for new line)"
+          placeholder={hasKey
+            ? 'Enter a message… (Shift+Enter for new line)'
+            : 'Add an API key above to enable chat…'}
           onKeyDown={handleKeyDown}
-          disabled={sending}
+          disabled={sending || !hasKey}
           rows={1}
           style={{ lineHeight: 1.5 }}
         />
         <button
           className="send-btn"
           onClick={() => void handleSend()}
-          disabled={sending}
+          disabled={sending || !hasKey}
           aria-label="Send message"
         >
           {sending ? (
