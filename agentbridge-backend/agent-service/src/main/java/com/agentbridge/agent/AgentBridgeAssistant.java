@@ -1,14 +1,15 @@
 package com.agentbridge.agent;
 
-import io.quarkiverse.langchain4j.RegisterAiService;
+import com.agentbridge.agent.tools.McpDynamicToolProvider;
 import dev.langchain4j.service.MemoryId;
 import dev.langchain4j.service.SystemMessage;
 import dev.langchain4j.service.UserMessage;
 
 /**
- * LangChain4j AI service – tools come from the live MCP registry via {@link com.agentbridge.agent.tools.McpDynamicToolProvider}.
+ * LangChain4j AI service contract – tools come from the live MCP registry via
+ * {@link McpDynamicToolProvider}. Built per request by {@link com.agentbridge.agent.llm.AgentChatService}
+ * with the caller's OpenAI-compatible API key.
  */
-@RegisterAiService
 public interface AgentBridgeAssistant {
 
     /**

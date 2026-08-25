@@ -11,19 +11,20 @@
         (McpDynamicToolProvider) and execute against enterprise-service via mcp-server.
 
         Port:  8081
-        LLM:   Ollama via quarkus-langchain4j-ollama
+        LLM:   OpenAI-compatible via per-request user API key (X-LLM-API-Key)
 
         REST Endpoints:
-          POST /api/chat   – { "message": "List my orders" } -> { "reply": "..." }
-          GET  /api/health – readiness including Ollama reachability
+          POST /api/chat   – { "message": "List my orders" } + X-LLM-API-Key -> { "reply": "..." }
+          GET  /api/health – agent readiness (LLM key is supplied per chat request)
 
         Key classes:
-          AgentBridgeAssistant     – @RegisterAiService interface (LangChain4j orchestrator)
+          AgentBridgeAssistant     – LangChain4j assistant contract (built per request)
+          AgentChatService         – OpenAiChatModel + AiServices with caller key
           McpDynamicToolProvider   – tools from POST /mcp/tools/list
           ChatResource             – JAX-RS endpoint that exposes the chat API to the frontend
 
         Run in dev mode:  mvn quarkus:dev -pl agent-service
-        Requires: Ollama running locally (ollama pull llama3.1) — see root .env.example
+        Requires: user supplies an OpenAI-compatible API key in the dashboard — see root .env.example
     -->
 
     <parent>
@@ -48,23 +49,22 @@
             <artifactId>quarkus-rest-client-jackson</artifactId>
         </dependency>
 
-        <!-- LangChain4j core – AiServices, @Tool, chat memory, orchestration -->
+        <!-- LangChain4j core – ToolProvider / orchestration types used by MCP dynamic tools -->
         <dependency>
             <groupId>io.quarkiverse.langchain4j</groupId>
             <artifactId>quarkus-langchain4j-core</artifactId>
         </dependency>
 
         <!--
-            Local Ollama integration for LangChain4j (production-friendly self-hosted LLM).
-            Default model: llama3.1 — override with OLLAMA_CHAT_MODEL.
+            OpenAI-compatible ChatLanguageModel (Groq, OpenAI, Fireworks, etc.).
+            API key is supplied per request by the dashboard user — not from server env.
+            Version aligned with quarkus-langchain4j 0.26.x (langchain4j 1.0.0-beta2).
         -->
         <dependency>
-            <groupId>io.quarkiverse.langchain4j</groupId>
-            <artifactId>quarkus-langchain4j-ollama</artifactId>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j-open-ai</artifactId>
+            <version>1.0.0-beta2</version>
         </dependency>
-
-        <!-- In-memory chat history (window memory, last 10 exchanges) -->
-        <!-- Removed quarkus-langchain4j-easy-rag to avoid RESTEasy Classic conflict -->
 
         <!-- Health checks -->
         <dependency>
