@@ -112,4 +112,3 @@ public class Order extends PanacheEntityBase {
     public void setVersion(Long version) { this.version = version; }
 }
 
-// Made with Bob

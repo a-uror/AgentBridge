@@ -6,10 +6,8 @@ import java.util.Map;
 public class InputSchema {
 
     private String type;
-    private Map<String, Object> properties;
+    private Map<String, SchemaProperty> properties;
     private List<String> required;
-
-    // Getters and Setters
 
     public String getType() {
         return type;
@@ -19,11 +17,11 @@ public class InputSchema {
         this.type = type;
     }
 
-    public Map<String, Object> getProperties() {
+    public Map<String, SchemaProperty> getProperties() {
         return properties;
     }
 
-    public void setProperties(Map<String, Object> properties) {
+    public void setProperties(Map<String, SchemaProperty> properties) {
         this.properties = properties;
     }
 
@@ -35,5 +33,3 @@ public class InputSchema {
         this.required = required;
     }
 }
-
-// Made with Bob

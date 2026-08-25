@@ -138,12 +138,27 @@ public class ChatAuditFilter implements ContainerRequestFilter, ContainerRespons
 
     /**
      * Determines if the request should be audited.
-     * Only POST /api/chat requests are audited.
+     * Matches POST chat regardless of leading slash / application-path quirks
+     * ({@code /api/chat}, {@code api/chat}, {@code chat}).
      */
-    private boolean shouldAudit(ContainerRequestContext requestContext) {
+    public boolean shouldAudit(ContainerRequestContext requestContext) {
         String method = requestContext.getMethod();
+        if (!"POST".equalsIgnoreCase(method)) {
+            return false;
+        }
         String path = requestContext.getUriInfo().getPath();
-        return "POST".equalsIgnoreCase(method) && path.endsWith("/api/chat");
+        if (path == null || path.isBlank()) {
+            return false;
+        }
+        String normalized = path.startsWith("/") ? path.substring(1) : path;
+        // Drop trailing slash
+        if (normalized.endsWith("/")) {
+            normalized = normalized.substring(0, normalized.length() - 1);
+        }
+        return "api/chat".equals(normalized)
+                || "chat".equals(normalized)
+                || normalized.endsWith("/api/chat")
+                || normalized.endsWith("/chat");
     }
 
     /**
@@ -242,4 +257,3 @@ public class ChatAuditFilter implements ContainerRequestFilter, ContainerRespons
     }
 }
 
-// Made with Bob

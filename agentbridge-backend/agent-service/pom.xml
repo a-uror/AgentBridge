@@ -7,23 +7,24 @@
     <!--
         agent-service
         Quarkus 3.x service that acts as the natural-language front-door for AgentBridge.
-        Users send plain English messages; LangChain4j selects the appropriate @Tool method
-        which calls the MCP server to execute against enterprise-service.
+        Users send plain English messages; LangChain4j tools come from the MCP registry
+        (McpDynamicToolProvider) and execute against enterprise-service via mcp-server.
 
-        Port:  8080
-        LLM:   IBM watsonx Granite 3 8B Instruct (via quarkus-langchain4j-watsonx)
+        Port:  8081
+        LLM:   OpenAI-compatible via per-request user API key (X-LLM-API-Key)
 
         REST Endpoints:
-          POST /api/chat   – { "message": "List my orders" } -> { "reply": "..." }
-          GET  /api/health – simple readiness check
+          POST /api/chat   – { "message": "List my orders" } + X-LLM-API-Key -> { "reply": "..." }
+          GET  /api/health – agent readiness (LLM key is supplied per chat request)
 
         Key classes:
-          AgentBridgeAssistant  – @RegisterAiService interface (LangChain4j orchestrator)
-          McpToolService        – @Tool methods that call mcp-server /mcp/tools/call
-          ChatResource          – JAX-RS endpoint that exposes the chat API to the frontend
+          AgentBridgeAssistant     – LangChain4j assistant contract (built per request)
+          AgentChatService         – OpenAiChatModel + AiServices with caller key
+          McpDynamicToolProvider   – tools from POST /mcp/tools/list
+          ChatResource             – JAX-RS endpoint that exposes the chat API to the frontend
 
         Run in dev mode:  mvn quarkus:dev -pl agent-service
-        Requires:  WATSONX_API_KEY and WATSONX_PROJECT_ID env vars (see .env.example)
+        Requires: user supplies an OpenAI-compatible API key in the dashboard — see root .env.example
     -->
 
     <parent>
@@ -48,24 +49,22 @@
             <artifactId>quarkus-rest-client-jackson</artifactId>
         </dependency>
 
-        <!-- LangChain4j core – AiServices, @Tool, chat memory, orchestration -->
+        <!-- LangChain4j core – ToolProvider / orchestration types used by MCP dynamic tools -->
         <dependency>
             <groupId>io.quarkiverse.langchain4j</groupId>
             <artifactId>quarkus-langchain4j-core</artifactId>
         </dependency>
 
         <!--
-            IBM watsonx integration for LangChain4j.
-            Connects to Granite 3 8B Instruct via watsonx.ai API.
-            Requires WATSONX_API_KEY + WATSONX_PROJECT_ID environment variables.
+            OpenAI-compatible ChatLanguageModel (Groq, OpenAI, Fireworks, etc.).
+            API key is supplied per request by the dashboard user — not from server env.
+            Version aligned with quarkus-langchain4j 0.26.x (langchain4j 1.0.0-beta2).
         -->
         <dependency>
-            <groupId>io.quarkiverse.langchain4j</groupId>
-            <artifactId>quarkus-langchain4j-watsonx</artifactId>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j-open-ai</artifactId>
+            <version>1.0.0-beta2</version>
         </dependency>
-
-        <!-- In-memory chat history (window memory, last 10 exchanges) -->
-        <!-- Removed quarkus-langchain4j-easy-rag to avoid RESTEasy Classic conflict -->
 
         <!-- Health checks -->
         <dependency>

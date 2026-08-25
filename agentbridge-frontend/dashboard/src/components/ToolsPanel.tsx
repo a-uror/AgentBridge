@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTools } from '../hooks/useTools'
-import { FormModal, hasForm } from './FormModal'
+import { FormModal } from './FormModal'
+import type { McpTool } from '../types/tool'
 
 /**
  * Tools Panel – leftmost column of the 3-column dashboard layout.
@@ -10,13 +11,9 @@ import { FormModal, hasForm } from './FormModal'
  *
  * Key features:
  * - "Refresh" button triggers POST /mcp/refresh (scanner rescan) and POST /mcp/tools/list
- * - Newly added tools flash green for 5 seconds (AC-5 diff highlight for Bob demo)
+ * - Newly added tools flash green for 5 seconds (diff highlight)
  * - Tool count badge in the header
- * - IBM Carbon HTTP method colour coding (GET=green, POST=blue, DELETE=red, etc.)
- *
- * This is the panel where the "money shot" is visible:
- * after IBM Bob generates POST /orders/{id}/cancel and the user clicks Refresh,
- * the new "cancelOrder" tool card appears with a green highlight animation.
+ * - HTTP method colour coding (GET=green, POST=blue, DELETE=red, etc.)
  */
 export function ToolsPanel() {
   const {
@@ -29,7 +26,7 @@ export function ToolsPanel() {
     refresh,
   } = useTools()
 
-  const [activeFormTool, setActiveFormTool] = useState<string | null>(null)
+  const [activeFormTool, setActiveFormTool] = useState<McpTool | null>(null)
 
   const handleRefresh = async () => {
     const result = await refresh()
@@ -122,15 +119,13 @@ export function ToolsPanel() {
                 <span className="tool-name">{tool.name}</span>
                 <div style={{ marginLeft: 'auto', display: 'flex', gap: '0.3rem', alignItems: 'center' }}>
                   {isNew && <span className="badge badge-green">NEW</span>}
-                  {hasForm(tool.name) && (
-                    <button
-                      className="tool-form-btn"
-                      onClick={() => setActiveFormTool(tool.name)}
-                      title={`Open ${tool.name} form`}
-                    >
-                      ⊞ Form
-                    </button>
-                  )}
+                  <button
+                    className="tool-form-btn"
+                    onClick={() => setActiveFormTool(tool)}
+                    title={`Open ${tool.name} form`}
+                  >
+                    ⊞ Form
+                  </button>
                 </div>
               </div>
               <div className="tool-path">{tool.path}</div>
@@ -165,7 +160,7 @@ export function ToolsPanel() {
       {/* ── Form modal ──────────────────────────────────────────────── */}
       {activeFormTool && (
         <FormModal
-          toolName={activeFormTool}
+          tool={activeFormTool}
           onClose={() => setActiveFormTool(null)}
         />
       )}

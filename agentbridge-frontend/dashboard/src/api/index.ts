@@ -10,12 +10,12 @@
  */
 
 import type { ChatRequest, ChatResponse } from '../types/chat'
-import type { ToolListResponse, RefreshResponse } from '../types/tool'
+import type { ToolListResponse, RefreshResponse, McpTool, ToolParameter, ParameterLocation } from '../types/tool'
 import type { AuditEntry } from '../types/audit'
+import { llmHeaders, loadLlmSettings } from '../lib/llmSettings'
 
-// MCP server requires a Bearer token on /mcp/*. JwtAuthFilter only checks the
-// header is present and non-empty, so any non-blank token works for the demo.
-const MCP_TOKEN = 'demo-service-token'
+// Must match MCP_SERVICE_TOKEN across services. Override with VITE_MCP_SERVICE_TOKEN.
+const MCP_TOKEN = import.meta.env.VITE_MCP_SERVICE_TOKEN || 'dev-service-token'
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Base helpers
@@ -30,21 +30,29 @@ const MCP_TOKEN = 'demo-service-token'
  */
 async function apiFetch<T>(url: string, options: RequestInit = {}): Promise<T> {
   const isMcp = url.startsWith('/mcp')
+  const { headers: optionHeaders, ...rest } = options
   const response = await fetch(url, {
+    ...rest,
     headers: {
       'Content-Type': 'application/json',
       Accept: 'application/json',
       ...(isMcp ? { Authorization: `Bearer ${MCP_TOKEN}` } : {}),
-      ...options.headers,
+      ...optionHeaders,
     },
-    ...options,
   })
 
   if (!response.ok) {
     let message = `HTTP ${response.status} ${response.statusText}`
     try {
-      const body = await response.json()
-      message = body.error ?? body.message ?? message
+      const body = await response.json() as Record<string, unknown>
+      // Chat failures return a structured ChatResponse with reply + error=true
+      if (typeof body.reply === 'string' && body.reply.trim()) {
+        message = body.reply
+      } else if (typeof body.message === 'string' && body.message.trim()) {
+        message = body.message
+      } else if (typeof body.error === 'string' && body.error.trim()) {
+        message = body.error
+      }
     } catch {
       // ignore JSON parse failure
     }
@@ -62,15 +70,41 @@ async function apiFetch<T>(url: string, options: RequestInit = {}): Promise<T> {
 
 /**
  * Sends a natural-language message to the AgentBridge assistant.
+ * Attaches the user-provided LLM key from sessionStorage as X-LLM-* headers.
  *
  * @param request the chat request with message and optional sessionId
  * @returns the agent's reply and metadata
  */
 export async function sendChatMessage(request: ChatRequest): Promise<ChatResponse> {
+  const headers = llmHeaders(loadLlmSettings())
+  if (!headers['X-LLM-API-Key']) {
+    throw new Error('Add your LLM API key before chatting.')
+  }
   return apiFetch<ChatResponse>('/api/chat', {
     method: 'POST',
+    headers,
     body: JSON.stringify(request),
   })
+}
+
+/**
+ * Clears server-side LangChain4j memory for a chat session (New chat).
+ */
+export async function clearChatSession(sessionId: string): Promise<void> {
+  await apiFetch<void>(`/api/chat/sessions/${encodeURIComponent(sessionId)}`, {
+    method: 'DELETE',
+  })
+}
+
+/**
+ * Fetches agent-service health (process up; LLM key is supplied per chat request).
+ */
+export async function fetchAgentHealth(): Promise<AgentHealth | null> {
+  try {
+    return await apiFetch<AgentHealth>('/api/health')
+  } catch {
+    return null
+  }
 }
 
 /**
@@ -79,12 +113,17 @@ export async function sendChatMessage(request: ChatRequest): Promise<ChatRespons
  * @returns true if the service is healthy
  */
 export async function checkAgentHealth(): Promise<boolean> {
-  try {
-    const result = await apiFetch<{ status: string }>('/api/health')
-    return result.status === 'UP'
-  } catch {
-    return false
-  }
+  const result = await fetchAgentHealth()
+  return result?.status === 'UP'
+}
+
+export interface AgentHealth {
+  status: 'UP' | 'DEGRADED' | string
+  service?: string
+  llmMode?: string
+  llmProvider?: string
+  llmModel?: string
+  llmBaseUrl?: string
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -99,19 +138,13 @@ export async function checkAgentHealth(): Promise<boolean> {
  * @returns tool list with count and last-refreshed timestamp
  */
 export async function fetchTools(): Promise<ToolListResponse> {
-  return apiFetch<ToolListResponse>('/mcp/tools/list', { method: 'POST' })
+  const raw = await apiFetch<Record<string, unknown>>('/mcp/tools/list', { method: 'POST' })
+  return normalizeToolList(raw)
 }
 
-/**
- * Triggers a registry refresh and returns the diff.
- *
- * Calls POST /mcp/refresh. The response includes how many tools were added
- * or removed — this drives the diff-highlight animation in the Tools panel.
- *
- * @returns refresh statistics (added, removed, total)
- */
 export async function refreshTools(): Promise<RefreshResponse> {
-  return apiFetch<RefreshResponse>('/mcp/refresh', { method: 'POST' })
+  const raw = await apiFetch<Record<string, unknown>>('/mcp/refresh', { method: 'POST' })
+  return normalizeRefresh(raw)
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -134,13 +167,15 @@ export async function callMcpTool(
 ): Promise<McpToolCallResult> {
   const resp = await apiFetch<{
     content: Array<{ type: string; text: string }>
-    error: boolean
+    error?: boolean
+    isError?: boolean
   }>('/mcp/tools/call', {
     method: 'POST',
+    headers: { 'X-Caller': 'form' },
     body: JSON.stringify({ toolName, arguments: args }),
   })
   const text = resp.content?.[0]?.text ?? ''
-  return { text, error: resp.error }
+  return { text, error: Boolean(resp.error ?? resp.isError) }
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -172,8 +207,13 @@ export async function fetchAuditSnapshot(): Promise<AuditEntry[]> {
 export function openAuditStream(
   onEntry: (entry: AuditEntry) => void,
   onError?: (error: Event) => void,
+  onOpen?: () => void,
 ): EventSource {
   const source = new EventSource('/mcp/audit/stream')
+
+  source.addEventListener('open', () => {
+    onOpen?.()
+  })
 
   source.addEventListener('audit', (event: MessageEvent) => {
     try {
@@ -190,3 +230,67 @@ export function openAuditStream(
 
   return source
 }
+
+function asCount(value: unknown): number {
+  if (typeof value === 'number') return value
+  if (Array.isArray(value)) return value.length
+  return 0
+}
+
+function parametersFromSchema(schema: unknown): ToolParameter[] {
+  if (!schema || typeof schema !== 'object') return []
+  const obj = schema as { properties?: Record<string, Record<string, unknown>>; required?: string[] }
+  const properties = obj.properties
+  if (!properties) return []
+  const required = new Set(obj.required ?? [])
+  return Object.entries(properties).map(([name, prop]) => ({
+    name,
+    type: typeof prop?.type === 'string' ? prop.type : 'string',
+    description: typeof prop?.description === 'string' ? prop.description : undefined,
+    required: required.has(name),
+    location: (typeof prop?.location === 'string' ? prop.location : 'QUERY') as ParameterLocation,
+    example: typeof prop?.example === 'string' ? prop.example : undefined,
+  }))
+}
+
+function normalizeTool(raw: Record<string, unknown>): McpTool {
+  const mapping = (raw.endpointMapping ?? {}) as Record<string, unknown>
+  const parameters = Array.isArray(raw.parameters) && raw.parameters.length > 0
+    ? (raw.parameters as ToolParameter[])
+    : parametersFromSchema(raw.inputSchema)
+  return {
+    name: String(raw.name ?? ''),
+    description: String(raw.description ?? ''),
+    httpMethod: String(raw.httpMethod ?? mapping.method ?? ''),
+    path: String(raw.path ?? mapping.path ?? ''),
+    parameters,
+    requiresAuth: raw.requiresAuth !== false,
+    operationId: typeof raw.operationId === 'string' ? raw.operationId : String(raw.name ?? ''),
+    tags: Array.isArray(raw.tags) ? (raw.tags as string[]) : undefined,
+  }
+}
+
+function normalizeToolList(raw: Record<string, unknown>): ToolListResponse {
+  const toolsRaw = Array.isArray(raw.tools) ? raw.tools : []
+  const tools = toolsRaw
+    .filter((t): t is Record<string, unknown> => !!t && typeof t === 'object')
+    .map(normalizeTool)
+  return {
+    tools,
+    count: typeof raw.count === 'number' ? raw.count : tools.length,
+    lastRefreshed: typeof raw.lastRefreshed === 'string' ? raw.lastRefreshed : '',
+  }
+}
+
+function normalizeRefresh(raw: Record<string, unknown>): RefreshResponse {
+  return {
+    status: typeof raw.status === 'string' ? raw.status : 'ok',
+    totalTools: typeof raw.totalTools === 'number'
+      ? raw.totalTools
+      : asCount(raw.total),
+    added: asCount(raw.added),
+    removed: asCount(raw.removed),
+    lastRefreshed: typeof raw.lastRefreshed === 'string' ? raw.lastRefreshed : '',
+  }
+}
+

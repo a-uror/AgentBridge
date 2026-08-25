@@ -1,5 +1,7 @@
 package com.agentbridge.agent.model;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import java.util.List;
 import java.util.Map;
 
@@ -10,15 +12,15 @@ import java.util.Map;
  */
 public class ToolCallResponse {
 
-    // MCP server returns a content array: [{type:"text", text:"<payload>"}]
     private List<Map<String, Object>> content;
 
-    // Jackson maps isError() getter → "error" JSON field
+    @JsonProperty("error")
     private boolean error;
 
     public List<Map<String, Object>> getContent() { return content; }
     public void setContent(List<Map<String, Object>> content) { this.content = content; }
 
+    @JsonProperty("error")
     public boolean isError() { return error; }
     public void setError(boolean error) { this.error = error; }
 
@@ -35,4 +37,3 @@ public class ToolCallResponse {
     }
 }
 
-// Made with Bob

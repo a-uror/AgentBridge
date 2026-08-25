@@ -29,4 +29,3 @@ public class ToolCallRequest {
     public void setArguments(Map<String, Object> arguments) { this.arguments = arguments; }
 }
 
-// Made with Bob

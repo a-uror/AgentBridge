@@ -10,6 +10,7 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
+import jakarta.validation.Valid;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
@@ -21,6 +22,8 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 @Path("/orders")
 @Produces(MediaType.APPLICATION_JSON)
@@ -33,6 +36,48 @@ public class OrderResource {
     @Operation(operationId = "listOrders", summary = "List all orders", description = "Use this endpoint to retrieve all orders")
     public List<Order> listOrders() {
         return Order.listAll();
+    }
+
+    @GET
+    @Path("/status/{status}")
+    @Operation(
+            operationId = "listOrdersByStatus",
+            summary = "List orders filtered by lifecycle status",
+            description = "Returns orders matching the given status. "
+                    + "Canonical values: NEW, PROCESSING, SHIPPED, CANCELLED. "
+                    + "Aliases: pending/open → NEW (there is no DELIVERED status)."
+    )
+    public Response listOrdersByStatus(@PathParam("status") String status) {
+        if (status == null || status.isBlank()) {
+            return Response.status(Response.Status.BAD_REQUEST)
+                    .entity(Map.of("error", "status is required. Use NEW, PROCESSING, SHIPPED, or CANCELLED."))
+                    .build();
+        }
+        OrderStatus parsed = parseOrderStatus(status);
+        if (parsed == null) {
+            return Response.status(Response.Status.BAD_REQUEST)
+                    .entity(Map.of("error", "Invalid status '" + status
+                            + "'. Use NEW, PROCESSING, SHIPPED, or CANCELLED "
+                            + "(pending maps to NEW)."))
+                    .build();
+        }
+        return Response.ok(Order.list("status", parsed)).build();
+    }
+
+    /**
+     * Maps path/query status text to the enum, including common natural-language aliases.
+     */
+    static OrderStatus parseOrderStatus(String status) {
+        String normalized = status.trim().toUpperCase(Locale.ROOT);
+        // Small-model / chat aliases for NEW
+        if ("PENDING".equals(normalized) || "OPEN".equals(normalized)) {
+            return OrderStatus.NEW;
+        }
+        try {
+            return OrderStatus.valueOf(normalized);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     @GET
@@ -49,7 +94,7 @@ public class OrderResource {
     @POST
     @Transactional
     @Operation(operationId = "createOrder", summary = "Create a new order")
-    public Response createOrder(CreateOrderRequest request) {
+    public Response createOrder(@Valid CreateOrderRequest request) {
         // Find customer by name (for backward compatibility) or create if doesn't exist
         Customer customer = Customer.find("name", request.getCustomerName()).firstResult();
         
@@ -94,4 +139,3 @@ public class OrderResource {
     }
 }
 
-// Made with Bob

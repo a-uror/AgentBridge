@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles/global.css'
 import App from './App'
+import { LlmSettingsProvider } from './hooks/useLlmSettings'
 
 /**
  * React 18 entry point.
@@ -12,6 +13,8 @@ import App from './App'
  */
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <LlmSettingsProvider>
+      <App />
+    </LlmSettingsProvider>
   </StrictMode>,
 )

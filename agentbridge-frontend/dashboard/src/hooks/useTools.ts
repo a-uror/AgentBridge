@@ -32,7 +32,7 @@ export interface UseToolsResult {
  * React hook that manages the MCP tools panel state.
  *
  * The diff highlight (newlyAdded / recentlyRemoved sets) drives the
- * green/red flash animation when IBM Bob's new tool appears after refresh.
+ * green/red flash animation when tools change after refresh.
  * The animation persists for 5 seconds before clearing.
  *
  * @param autoRefreshIntervalMs set to a positive number to poll automatically (0 = disabled)

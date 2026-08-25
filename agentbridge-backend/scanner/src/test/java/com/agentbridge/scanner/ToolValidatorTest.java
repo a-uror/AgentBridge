@@ -64,4 +64,3 @@ public class ToolValidatorTest {
     }
 }
 
-// Made with Bob

@@ -13,10 +13,11 @@ import java.util.List;
  * <p>JSON example:
  * <pre>{@code
  * {
- *   "reply": "You have 5 orders. Here's a summary:\n- Order 1001: Enterprise Widget Pro (PENDING)\n...",
+ *   "reply": "You have 5 orders. Here's a summary:\n- Order 1001: Enterprise Widget Pro (NEW)\n...",
  *   "toolCallsMade": ["listOrders"],
  *   "processingTimeMs": 1234,
- *   "timestamp": "2024-01-16T08:00:01.234Z"
+ *   "timestamp": "2024-01-16T08:00:01.234Z",
+ *   "error": false
  * }
  * }</pre>
  */
@@ -38,15 +39,32 @@ public class ChatResponse {
     /** UTC timestamp when the response was generated. */
     private Instant timestamp;
 
+    /** True when this body accompanies a non-2xx chat failure (still structured for the UI). */
+    private boolean error;
+
     // ──────────────────────────────────────────────────────────────────────────
     // Factory methods
     // ──────────────────────────────────────────────────────────────────────────
 
     public static ChatResponse of(String reply, long processingTimeMs) {
+        return of(reply, processingTimeMs, List.of());
+    }
+
+    public static ChatResponse of(String reply, long processingTimeMs, List<String> toolCallsMade) {
         ChatResponse r = new ChatResponse();
         r.reply = reply;
         r.processingTimeMs = processingTimeMs;
         r.timestamp = Instant.now();
+        r.error = false;
+        if (toolCallsMade != null && !toolCallsMade.isEmpty()) {
+            r.toolCallsMade = new ArrayList<>(toolCallsMade);
+        }
+        return r;
+    }
+
+    public static ChatResponse error(String reply, long processingTimeMs, List<String> toolCallsMade) {
+        ChatResponse r = of(reply, processingTimeMs, toolCallsMade);
+        r.error = true;
         return r;
     }
 
@@ -65,4 +83,7 @@ public class ChatResponse {
 
     public Instant getTimestamp() { return timestamp; }
     public void setTimestamp(Instant timestamp) { this.timestamp = timestamp; }
+
+    public boolean isError() { return error; }
+    public void setError(boolean error) { this.error = error; }
 }

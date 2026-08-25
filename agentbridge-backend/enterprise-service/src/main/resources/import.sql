@@ -73,4 +73,3 @@ INSERT INTO Orders (id, customer_id, customer_name, item, quantity, price, statu
 INSERT INTO Orders (id, customer_id, customer_name, item, quantity, price, status, created_at, updated_at, version)
   VALUES (1020, 18, 'Atieno Awuor',      'Adobe Creative Cloud Subscription', 50,   54.99, 'CANCELLED', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0);
 
--- Made with Bob

@@ -3,19 +3,19 @@
  * the in-memory list of PII-redacted audit entries.
  *
  * On mount:
- *   1. Fetches the initial snapshot via GET /mcp/audit
- *   2. Opens an SSE connection to GET /mcp/audit/stream
- *   3. Prepends each new entry to the list as it arrives
+ *   1. Fetches history once via GET /mcp/audit
+ *   2. Opens an SSE connection to GET /mcp/audit/stream (live events only)
+ *   3. Deduplicates by requestId so EventSource reconnects do not double entries
  *
  * On unmount: closes the SSE connection to prevent memory leaks.
  */
 
 import { useState, useEffect, useCallback } from 'react'
-import { openAuditStream } from '../api'
+import { fetchAuditSnapshot, openAuditStream } from '../api'
 import type { AuditEntry } from '../types/audit'
 
 export interface UseAuditStreamResult {
-  /** Audit entries, most recent first (capped at maxEntries) */
+  /** Audit entries, chronological (oldest first, capped at maxEntries) */
   entries: AuditEntry[]
   /** True while the initial snapshot is loading */
   loading: boolean
@@ -25,6 +25,18 @@ export interface UseAuditStreamResult {
   error: string | null
   /** Clears the in-memory list (does not affect the server-side log) */
   clearEntries: () => void
+}
+
+function entryKey(entry: AuditEntry, fallback: string): string {
+  return entry.requestId || fallback
+}
+
+function mergeEntry(prev: AuditEntry[], entry: AuditEntry, maxEntries: number): AuditEntry[] {
+  const key = entryKey(entry, '')
+  if (key && prev.some(e => entryKey(e, '') === key)) {
+    return prev
+  }
+  return [...prev, entry].slice(-maxEntries)
 }
 
 /**
@@ -44,27 +56,52 @@ export function useAuditStream(maxEntries = 200): UseAuditStreamResult {
     let source: EventSource | null = null
     let mounted = true
 
-    // Show only live entries from this page session — no historical snapshot.
-    // This keeps the audit clean on every load and avoids surfacing stale
-    // entries from previous failed runs or earlier sessions.
-    setLoading(false)
-
-    source = openAuditStream(
-      (entry: AuditEntry) => {
+    const load = async () => {
+      try {
+        const snapshot = await fetchAuditSnapshot()
         if (!mounted) return
-        setStreamStatus('connected')
+        const seen = new Set<string>()
+        const unique: AuditEntry[] = []
+        for (const entry of snapshot) {
+          const key = entryKey(entry, `${entry.timestamp}-${entry.toolName}-${unique.length}`)
+          if (seen.has(key)) continue
+          seen.add(key)
+          unique.push(entry)
+        }
+        setEntries(unique.slice(-maxEntries))
         setError(null)
-        // Append so entries are chronological (oldest first, newest at bottom)
-        setEntries(prev => [...prev, entry].slice(-maxEntries))
-      },
-      () => {
+      } catch (err) {
         if (!mounted) return
-        setStreamStatus(prev => (prev === 'connected' ? prev : 'error'))
-        setError(prev => prev ?? 'Audit stream disconnected. Attempting to reconnect...')
-      },
-    )
-    setStreamStatus('connected')
-    setError(null)
+        setError(err instanceof Error ? err.message : 'Failed to load audit history')
+      } finally {
+        if (mounted) setLoading(false)
+      }
+
+      if (!mounted) return
+
+      source = openAuditStream(
+        (entry: AuditEntry) => {
+          if (!mounted) return
+          setEntries(prev => mergeEntry(prev, entry, maxEntries))
+        },
+        () => {
+          if (!mounted) return
+          setStreamStatus('error')
+          setError(prev => prev ?? 'Audit stream disconnected. Attempting to reconnect...')
+        },
+        () => {
+          if (!mounted) return
+          setStreamStatus('connected')
+          setError(null)
+        },
+      )
+      if (!mounted) {
+        source.close()
+        source = null
+      }
+    }
+
+    void load()
 
     return () => {
       mounted = false

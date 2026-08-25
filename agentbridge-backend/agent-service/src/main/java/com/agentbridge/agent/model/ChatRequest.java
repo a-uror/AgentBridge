@@ -30,7 +30,7 @@ public class ChatRequest {
      *   <li>"List my orders"</li>
      *   <li>"Create an order for 3 Enterprise Widget Pros"</li>
      *   <li>"Cancel order 1001"</li>
-     *   <li>"Show me all pending orders"</li>
+     *   <li>"Show me all new orders" (status NEW; "pending" also maps to NEW)</li>
      * </ul>
      */
     @NotBlank(message = "Message must not be blank")
