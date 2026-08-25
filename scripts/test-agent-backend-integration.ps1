@@ -67,7 +67,7 @@ function Test-Endpoint {
             Uri = $Url
             Method = $Method
             Headers = $Headers
-            TimeoutSec = 10
+            TimeoutSec = 120
             UseBasicParsing = $true
         }
         
@@ -185,11 +185,19 @@ Write-Host "STEP 3: Testing Agent Chat Endpoint" -ForegroundColor Cyan
 Write-Host "═══════════════════════════════════════════════════════════════════════════" -ForegroundColor Cyan
 Write-Host ""
 
+$llmKey = $env:LLM_API_KEY
+if (-not $llmKey) {
+    Write-Host "❌ LLM_API_KEY is not set. Export an OpenAI-compatible key to run chat tests." -ForegroundColor Red
+    Write-Host "   Example: `$env:LLM_API_KEY = 'sk-...'" -ForegroundColor Yellow
+    $testsFailed++
+} else {
+
 $sessionId = [guid]::NewGuid().ToString()
 $chatBody = @{
     message = "list all orders"
     sessionId = $sessionId
 } | ConvertTo-Json
+$llmHeaders = @{ "X-LLM-API-Key" = $llmKey }
 
 Write-Host "Sending chat message: 'list all orders'" -ForegroundColor Cyan
 Write-Host "Session ID: $sessionId" -ForegroundColor Gray
@@ -203,7 +211,7 @@ Write-Host ""
 Write-Host "If you DON'T see these logs, the agent is HALLUCINATING!" -ForegroundColor Red
 Write-Host ""
 
-if (Test-Endpoint -Name "POST /api/chat" -Url "http://localhost:8081/api/chat" -Method POST -Body $chatBody) {
+if (Test-Endpoint -Name "POST /api/chat" -Url "http://localhost:8081/api/chat" -Method POST -Headers $llmHeaders -Body $chatBody) {
     $testsPassed++
     Write-Host ""
     Write-Host "✅ Agent responded successfully" -ForegroundColor Green
@@ -235,7 +243,7 @@ $cancelBody = @{
 Write-Host "Sending chat message: 'cancel order 1003'" -ForegroundColor Cyan
 Write-Host ""
 
-if (Test-Endpoint -Name "POST /api/chat (cancel)" -Url "http://localhost:8081/api/chat" -Method POST -Body $cancelBody) {
+if (Test-Endpoint -Name "POST /api/chat (cancel)" -Url "http://localhost:8081/api/chat" -Method POST -Headers $llmHeaders -Body $cancelBody) {
     $testsPassed++
     
     # Verify the order was actually cancelled
@@ -260,6 +268,8 @@ if (Test-Endpoint -Name "POST /api/chat (cancel)" -Url "http://localhost:8081/ap
 } else {
     $testsFailed++
 }
+
+} # end if LLM_API_KEY
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # SUMMARY

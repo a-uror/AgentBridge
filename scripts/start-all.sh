@@ -20,7 +20,8 @@ if [ -f "$ROOT_DIR/.env" ]; then
     # Liberty reads env from the shell, not .env files — already exported above
 else
     echo "⚠️  No .env file found at $ROOT_DIR/.env"
-    echo "   Copy .env.example to .env and configure Ollama / MCP_SERVICE_TOKEN."
+    echo "   Copy .env.example to .env and set MCP_SERVICE_TOKEN."
+    echo "   LLM API keys are pasted in the dashboard (not in .env)."
     echo "   Services will start with built-in defaults (dev-service-token)."
 fi
 
@@ -109,6 +110,7 @@ echo ""
 echo "  ➡  Start the frontend in a new terminal:"
 echo "     cd agentbridge-frontend/dashboard && npm run dev"
 echo "     Then open: http://localhost:5173"
+echo "     Paste your OpenAI-compatible API key in the Chat panel before chatting."
 echo ""
 echo "  Logs (live tail):"
 echo "     tail -f $LOGS_DIR/enterprise-service.log"

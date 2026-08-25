@@ -4,6 +4,13 @@
 Write-Host "=== Chat Audit Filter Test Script ===" -ForegroundColor Cyan
 Write-Host ""
 
+$llmKey = $env:LLM_API_KEY
+if (-not $llmKey) {
+    Write-Host "✗ Set LLM_API_KEY to an OpenAI-compatible key before running chat tests." -ForegroundColor Red
+    exit 1
+}
+$llmHeaders = @{ "X-LLM-API-Key" = $llmKey }
+
 # Check if agent-service is running
 Write-Host "1. Checking if agent-service is running on port 8081..." -ForegroundColor Yellow
 $serviceRunning = $false
@@ -31,6 +38,7 @@ $body1 = @{
 try {
     $response1 = Invoke-RestMethod -Uri http://localhost:8081/api/chat `
         -Method POST `
+        -Headers $llmHeaders `
         -ContentType "application/json" `
         -Body $body1 `
         -ErrorAction Stop
@@ -53,6 +61,7 @@ $body2 = @{
 try {
     $response2 = Invoke-RestMethod -Uri http://localhost:8081/api/chat `
         -Method POST `
+        -Headers $llmHeaders `
         -ContentType "application/json" `
         -Body $body2 `
         -ErrorAction Stop
@@ -76,6 +85,7 @@ $body3 = @{
 try {
     $response3 = Invoke-RestMethod -Uri http://localhost:8081/api/chat `
         -Method POST `
+        -Headers $llmHeaders `
         -ContentType "application/json" `
         -Body $body3 `
         -ErrorAction Stop
