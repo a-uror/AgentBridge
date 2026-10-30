@@ -35,4 +35,3 @@ public class BackendGuard {
     }
 }
 
-// Made with Bob

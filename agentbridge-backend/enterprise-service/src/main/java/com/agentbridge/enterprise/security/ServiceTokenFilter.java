@@ -39,4 +39,3 @@ public class ServiceTokenFilter implements ContainerRequestFilter {
     }
 }
 
-// Made with Bob

@@ -7,4 +7,3 @@ import jakarta.ws.rs.core.Application;
 public class McpApplication extends Application {
 }
 
-// Made with Bob

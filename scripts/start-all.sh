@@ -20,7 +20,7 @@ if [ -f "$ROOT_DIR/.env" ]; then
     # Liberty reads env from the shell, not .env files — already exported above
 else
     echo "⚠️  No .env file found at $ROOT_DIR/.env"
-    echo "   Copy .env.example to .env and fill in your WATSONX credentials."
+    echo "   Copy .env.example to .env and configure Ollama / MCP_SERVICE_TOKEN."
     echo "   Services will start with built-in defaults (dev-service-token)."
 fi
 

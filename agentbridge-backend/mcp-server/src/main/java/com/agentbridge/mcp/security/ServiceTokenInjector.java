@@ -19,4 +19,3 @@ public class ServiceTokenInjector {
     }
 }
 
-// Made with Bob

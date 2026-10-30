@@ -42,4 +42,3 @@ public class BackendGuardTest {
     }
 }
 
-// Made with Bob

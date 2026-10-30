@@ -1,14 +1,18 @@
 package com.agentbridge.mcp.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.json.bind.annotation.JsonbProperty;
+
 import java.util.List;
 import java.util.Map;
 
 public class McpToolCallResponse {
 
     private List<Map<String, Object>> content;
-    private boolean isError;
 
-    // Getters and Setters
+    @JsonbProperty("error")
+    @JsonProperty("error")
+    private boolean error;
 
     public List<Map<String, Object>> getContent() {
         return content;
@@ -18,13 +22,13 @@ public class McpToolCallResponse {
         this.content = content;
     }
 
+    @JsonbProperty("error")
+    @JsonProperty("error")
     public boolean isError() {
-        return isError;
+        return error;
     }
 
     public void setError(boolean error) {
-        isError = error;
+        this.error = error;
     }
 }
-
-// Made with Bob

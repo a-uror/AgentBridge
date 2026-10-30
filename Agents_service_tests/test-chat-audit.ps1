@@ -110,4 +110,3 @@ Write-Host "To view audit logs, check the Quarkus console output or run:" -Foreg
 Write-Host "  Get-Content target/quarkus.log | Select-String '\[AUDIT\]'" -ForegroundColor Gray
 Write-Host ""
 
-# Made with Bob

@@ -5,29 +5,19 @@ import { useSessionId } from '../hooks/useSessionId'
 /**
  * Chat Panel – centre column of the 3-column dashboard layout.
  *
- * Provides the natural-language interface to the AgentBridge AI agent.
- * Users type messages and the agent responds by calling MCP tools and
- * formatting the results into human-readable replies.
- *
- * Features:
- * - Per-tab session ID wired to agent-service memory window (follow-up questions work)
- * - "Bob is generating..." state shown when developFeature tool is in progress
- * - Tool call badges showing which MCP tools were invoked for each reply
- * - Processing time shown in the message metadata
- * - Enter to send (Shift+Enter for newline)
+ * Clear starts a new session (new UUID + empty UI history) so agent memory
+ * cannot refer to the previous conversation.
  */
 export function ChatPanel() {
-  const sessionId = useSessionId()
-  const { messages, sending, send, clearHistory } = useChat(sessionId)
+  const { sessionId, resetSession } = useSessionId()
+  const { messages, sending, elapsedSeconds, send, retryLast, clearHistory } = useChat(sessionId)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
 
-  // Auto-scroll to bottom when new messages arrive
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages, sending])
+  }, [messages, sending, elapsedSeconds])
 
-  // Handle Enter key (send) vs Shift+Enter (newline)
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
@@ -42,32 +32,34 @@ export function ChatPanel() {
     await send(text)
   }
 
-  // Detect if the agent is currently running developFeature (Bob generation)
-  // so we can show the specialised "Bob is building..." state.
-  const isBobGenerating =
-    sending &&
-    messages.length > 0 &&
-    messages[messages.length - 1].role === 'user' &&
-    /build|add|create|generate|develop|remove|delete|fix|refactor/i.test(
-      messages[messages.length - 1].content
-    )
+  const handleClear = () => {
+    clearHistory()
+    resetSession()
+  }
+
+  const lastMessage = messages[messages.length - 1]
+  const canRetry = !sending && lastMessage?.role === 'error' && Boolean(lastMessage.retryMessage)
+
+  const waitingLabel = elapsedSeconds < 3
+    ? 'Working…'
+    : elapsedSeconds < 15
+      ? `Still working… ${elapsedSeconds}s`
+      : `Still waiting on the model… ${elapsedSeconds}s`
 
   return (
     <div className="panel" style={{ flex: '1.4' }}>
-      {/* ── Panel header ────────────────────────────────────────────── */}
       <div className="panel-header">
         <h2>Chat</h2>
         <button
           className="btn btn-ghost"
-          onClick={clearHistory}
+          onClick={handleClear}
           style={{ fontSize: '0.75rem', padding: '0.25rem 0.625rem' }}
-          title="Clear conversation history"
+          title="Start a new conversation (resets agent memory)"
         >
-          Clear
+          New chat
         </button>
       </div>
 
-      {/* ── Messages ────────────────────────────────────────────────── */}
       <div className="panel-content">
         <div className="chat-messages">
           {messages.map((msg, i) => (
@@ -76,7 +68,6 @@ export function ChatPanel() {
                 {msg.content}
               </div>
 
-              {/* Message metadata: time + processing time + tool call badges */}
               <div className="chat-meta" style={{
                 justifyContent: msg.role === 'user' ? 'flex-end' : 'flex-start',
               }}>
@@ -91,34 +82,30 @@ export function ChatPanel() {
                     ))}
                   </span>
                 )}
+                {msg.role === 'error' && i === messages.length - 1 && canRetry && (
+                  <button
+                    type="button"
+                    className="btn btn-ghost chat-retry-btn"
+                    onClick={() => void retryLast()}
+                    disabled={sending}
+                  >
+                    Retry
+                  </button>
+                )}
               </div>
             </div>
           ))}
 
-          {/* Specialised Bob generation state — shown when agent may be calling Bob */}
-          {isBobGenerating && (
-            <div className="bob-generating">
-              <div className="bob-generating-header">
-                <span className="bob-generating-icon">⚡</span>
-                <span className="bob-generating-title">IBM Bob is generating…</span>
-              </div>
-              <div className="bob-generating-steps">
-                <div className="bob-step bob-step-active">Analysing requirement</div>
-                <div className="bob-step">Generating code</div>
-                <div className="bob-step">Writing files</div>
-                <div className="bob-step">Refreshing tool registry</div>
-              </div>
-            </div>
-          )}
-
-          {/* Standard typing indicator (non-Bob requests) */}
-          {sending && !isBobGenerating && (
-            <div className="chat-bubble assistant" style={{ padding: 0 }}>
-              <div className="typing-indicator">
+          {sending && (
+            <div className="chat-bubble assistant chat-waiting">
+              <div className="typing-indicator" aria-hidden="true">
                 <div className="typing-dot" />
                 <div className="typing-dot" />
                 <div className="typing-dot" />
               </div>
+              <span className="chat-waiting-label" aria-live="polite">
+                {waitingLabel}
+              </span>
             </div>
           )}
 
@@ -126,7 +113,6 @@ export function ChatPanel() {
         </div>
       </div>
 
-      {/* ── Input area ──────────────────────────────────────────────── */}
       <div className="chat-input-area">
         <textarea
           ref={inputRef}

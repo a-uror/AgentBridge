@@ -45,4 +45,3 @@ public class PiiRedactorTest {
     }
 }
 
-// Made with Bob

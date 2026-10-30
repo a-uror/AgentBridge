@@ -106,4 +106,3 @@ public class McpClientLoggingFilter implements ClientRequestFilter, ClientRespon
     }
 }
 
-// Made with Bob

@@ -11,8 +11,8 @@ export interface AuditEntry {
   requestId: string
   toolName: string
   /** Java serialises caller as both "caller" and "callerSubject" (alias getter) */
-  callerSubject: string
-  caller: string
+  callerSubject?: string
+  caller?: string
   timestamp: string
   /** Derived boolean — Java isSuccess() getter → "SUCCESS".equals(status) */
   success: boolean
@@ -29,4 +29,13 @@ export interface AuditEntry {
   userInputRaw?: string
   flagged?: boolean
   errorType?: ErrorType
+}
+
+/** Honest audit source. Missing/unrecognised callers stay unknown — never guessed as form. */
+export type AuditCaller = 'agent' | 'form' | 'unknown'
+
+export function auditCaller(entry: Pick<AuditEntry, 'caller' | 'callerSubject'>): AuditCaller {
+  const raw = (entry.callerSubject ?? entry.caller ?? '').trim().toLowerCase()
+  if (raw === 'agent' || raw === 'form') return raw
+  return 'unknown'
 }

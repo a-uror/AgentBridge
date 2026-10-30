@@ -1,41 +1,52 @@
 import { ToolsPanel } from './components/ToolsPanel'
 import { ChatPanel }  from './components/ChatPanel'
 import { AuditPanel } from './components/AuditPanel'
+import { useHealth } from './hooks/useHealth'
 
 /**
  * Root application component – renders the 3-column AgentBridge dashboard.
- *
- * Layout:
- * ┌──────────────────────────────────────────────────────────────────────┐
- * │  AgentBridge Dashboard                              IBM Dev Day 2024  │  ← header
- * ├─────────────────┬───────────────────────┬───────────────────────────┤
- * │  MCP Tools  [8] │        Chat           │  Audit Log  [●Live]  [12] │
- * │  [↻ Refresh]    │                       │                           │
- * │                 │  Hello! I'm Agent…    │  cancelOrder    ✓  45ms   │
- * │  GET  listOrde… │                       │  listOrders     ✓  12ms   │
- * │  POST createOr… │  [List my orders]     │  createOrder    ✓  67ms   │
- * │  ✨NEW          │  [Cancel order 1001]  │                           │
- * │  POST cancelOr… │                       │  PII redacted             │
- * │                 │  > Cancel order 1001  │  a***@example.com         │
- * │                 │  < Order 1001 cancel… │                           │
- * └─────────────────┴───────────────────────┴───────────────────────────┘
- *
- * Column widths:
- *   Tools:  flex 1   (narrower – tool cards are compact)
- *   Chat:   flex 1.4 (wider – conversation needs more horizontal space)
- *   Audit:  flex 1   (narrower – audit entries are compact)
  */
 function App() {
+  const { state, health } = useHealth()
+
+  const pillClass =
+    state === 'up' ? 'health-pill health-up'
+      : state === 'degraded' ? 'health-pill health-degraded'
+        : state === 'down' ? 'health-pill health-down'
+          : 'health-pill health-checking'
+
+  const pillLabel =
+    state === 'up' ? 'UP'
+      : state === 'degraded' ? 'DEGRADED'
+        : state === 'down' ? 'DOWN'
+          : '…'
+
+  const model = health?.llmModel ?? health?.ollama?.model
+  const title = state === 'down'
+    ? 'Agent service unreachable'
+    : state === 'degraded'
+      ? `Agent up but Ollama unreachable${model ? ` (${model})` : ''}`
+      : state === 'up'
+        ? `Agent healthy${model ? ` · ${model}` : ''}`
+        : 'Checking agent health…'
+
   return (
     <>
-      {/* ── Top navigation bar ──────────────────────────────────────── */}
       <header className="app-header">
         <div className="logo">
           Agent<span>Bridge</span>
         </div>
+        <div className="header-status" title={title}>
+          <span className={pillClass}>
+            <span className="health-dot" aria-hidden="true" />
+            {pillLabel}
+          </span>
+          {model && state !== 'checking' && (
+            <span className="header-model">{model}</span>
+          )}
+        </div>
       </header>
 
-      {/* ── 3-column panels ─────────────────────────────────────────── */}
       <main className="panels-container">
         <ToolsPanel />
         <ChatPanel />
